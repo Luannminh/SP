@@ -1,0 +1,254 @@
+{
+  "info": {
+    "name": "DT Webshop - Danh sách và chi tiết sản phẩm",
+    "description": "Chạy collection từ trên xuống trong Postman Runner. baseUrl mặc định là http://127.0.0.1:8000, bỏ dấu / ở cuối nếu đổi địa chỉ. Request danh sách lưu sản phẩm đầu tiên để request chi tiết dùng tự động. Để kiểm tra một sản phẩm cụ thể, điền ID đang hoạt động vào biến productId. Database cần có ít nhất một sản phẩm đang hoạt động để kiểm tra trường hợp chi tiết HTTP 200.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "listedProduct",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Danh sách sản phẩm",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset(\"listedProduct\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "",
+              "    const body = pm.response.json();",
+              "    const isId = (value) => Number.isSafeInteger(value) && value > 0;",
+              "    const isAmount = (value) =>",
+              "        (typeof value === \"number\" || (typeof value === \"string\" && value.trim() !== \"\")) &&",
+              "        Number.isFinite(Number(value));",
+              "    const isOptionalText = (value) => value === null || typeof value === \"string\";",
+              "    pm.test(\"Phản hồi có Content-Type JSON\", () => pm.response.to.be.json);",
+              "",
+              "    pm.test(\"Danh sách có đúng cấu trúc và ID không trùng\", () => {",
+              "        pm.expect(body).to.be.an(\"array\");",
+              "        const ids = new Set();",
+              "        body.forEach((product) => {",
+              "            pm.expect(product).to.include.all.keys(\"id\", \"name\", \"price\", \"quantity\", \"image_url\");",
+              "            pm.expect(isId(product.id), \"id\").to.be.true;",
+              "            pm.expect(ids.has(product.id), \"ID trùng: \" + product.id).to.be.false;",
+              "            ids.add(product.id);",
+              "            pm.expect(product.name).to.be.a(\"string\");",
+              "            pm.expect(product.price === null || isAmount(product.price), \"price\").to.be.true;",
+              "            pm.expect(product.quantity === null || isAmount(product.quantity), \"quantity\").to.be.true;",
+              "            pm.expect(isOptionalText(product.image_url), \"image_url\").to.be.true;",
+              "        });",
+              "    });",
+              "",
+              "    if (Array.isArray(body) && body.length > 0) {",
+              "        const requestedId = String(pm.variables.get(\"productId\") || \"\").trim();",
+              "        const selected = requestedId",
+              "            ? body.find((product) => String(product.id) === requestedId)",
+              "            : body[0];",
+              "        if (selected && isId(selected.id)) {",
+              "            pm.collectionVariables.set(\"listedProduct\", JSON.stringify(selected));",
+              "        }",
+              "    }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/san-pham",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "san-pham"
+          ]
+        },
+        "description": "Lấy danh sách sản phẩm đang hoạt động. Danh sách rỗng là phản hồi hợp lệ."
+      }
+    },
+    {
+      "name": "Chi tiết sản phẩm",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const raw = pm.collectionVariables.get(\"listedProduct\");",
+              "const listed = raw ? JSON.parse(raw) : null;",
+              "const id = String(pm.variables.get(\"productId\") || \"\").trim() || (listed && listed.id);",
+              "pm.variables.set(\"detailProductId\", id || \"0\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const requestedId = Number(pm.variables.get(\"detailProductId\"));",
+              "pm.test(\"Có ID sản phẩm để kiểm tra chi tiết\", () => {",
+              "    pm.expect(Number.isSafeInteger(requestedId) && requestedId > 0,",
+              "        \"Chạy danh sách có dữ liệu hoặc nhập productId đang hoạt động\").to.be.true;",
+              "});",
+              "",
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "",
+              "    const body = pm.response.json();",
+              "    const isId = (value) => Number.isSafeInteger(value) && value > 0;",
+              "    const isAmount = (value) =>",
+              "        (typeof value === \"number\" || (typeof value === \"string\" && value.trim() !== \"\")) &&",
+              "        Number.isFinite(Number(value));",
+              "    const isOptionalText = (value) => value === null || typeof value === \"string\";",
+              "    pm.test(\"Phản hồi có Content-Type JSON\", () => pm.response.to.be.json);",
+              "",
+              "    pm.test(\"Chi tiết đúng ID và cấu trúc\", () => {",
+              "        pm.expect(body).to.include.all.keys(\"id\", \"name\", \"price\", \"description\", \"image_url\", \"images\", \"variants\");",
+              "        pm.expect(body.id).to.equal(requestedId);",
+              "        pm.expect(body.name).to.be.a(\"string\");",
+              "        pm.expect(body.price === null || isAmount(body.price), \"price\").to.be.true;",
+              "        pm.expect(isOptionalText(body.description), \"description\").to.be.true;",
+              "        pm.expect(isOptionalText(body.image_url), \"image_url\").to.be.true;",
+              "        pm.expect(body.images).to.be.an(\"array\");",
+              "        body.images.forEach((image) => {",
+              "            pm.expect(image).to.include.all.keys(\"url\", \"alt\");",
+              "            pm.expect(image.url).to.be.a(\"string\");",
+              "            pm.expect(isOptionalText(image.alt), \"alt\").to.be.true;",
+              "        });",
+              "        pm.expect(body.variants).to.be.an(\"array\");",
+              "        body.variants.forEach((variant) => {",
+              "            pm.expect(variant).to.include.all.keys(\"id\", \"name\", \"unit\", \"price\", \"stock\");",
+              "            pm.expect(isId(variant.id), \"id biến thể\").to.be.true;",
+              "            pm.expect(variant.name).to.be.a(\"string\");",
+              "            pm.expect(isOptionalText(variant.unit), \"unit\").to.be.true;",
+              "            pm.expect(isAmount(variant.price), \"price biến thể\").to.be.true;",
+              "            pm.expect(isAmount(variant.stock), \"stock\").to.be.true;",
+              "        });",
+              "    });",
+              "",
+              "    const raw = pm.collectionVariables.get(\"listedProduct\");",
+              "    const listed = raw ? JSON.parse(raw) : null;",
+              "",
+              "    pm.test(\"Giá khớp với biến thể rẻ nhất và ảnh đại diện khớp ảnh đầu tiên\", () => {",
+              "        const minPrice = body.variants.length",
+              "            ? body.variants.reduce((min, variant) => Math.min(min, Number(variant.price)), Infinity)",
+              "            : null;",
+              "        pm.expect(body.price === null ? null : Number(body.price)).to.equal(minPrice);",
+              "        pm.expect(body.image_url).to.equal(body.images.length ? body.images[0].url : null);",
+              "    });",
+              "",
+              "    if (listed && listed.id === requestedId) {",
+              "        pm.test(\"Tên, giá, ảnh và tổng tồn kho khớp danh sách\", () => {",
+              "            pm.expect(body.name).to.equal(listed.name);",
+              "            pm.expect(body.image_url).to.equal(listed.image_url);",
+              "            pm.expect(body.price === null ? null : Number(body.price))",
+              "                .to.equal(listed.price === null ? null : Number(listed.price));",
+              "            const totalStock = body.variants.length",
+              "                ? body.variants.reduce((total, variant) => total + Number(variant.stock), 0)",
+              "                : null;",
+              "            pm.expect(listed.quantity === null ? null : Number(listed.quantity)).to.equal(totalStock);",
+              "        });",
+              "    }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/san-pham/{{detailProductId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "san-pham",
+            "{{detailProductId}}"
+          ]
+        },
+        "description": "Dùng productId nếu đã điền. Nếu để trống, chạy request danh sách để tự chọn sản phẩm."
+      }
+    },
+    {
+      "name": "Chi tiết với ID không hợp lệ",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Trả về thông báo không tìm thấy sản phẩm\", () => {",
+              "    pm.response.to.be.json;",
+              "    pm.expect(pm.response.json()).to.have.property(\"message\", \"Không tìm thấy sản phẩm.\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/san-pham/0",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "san-pham",
+            "0"
+          ]
+        },
+        "description": "ID 0 nằm ngoài phạm vi ID được backend chấp nhận."
+      }
+    }
+  ]
+}
