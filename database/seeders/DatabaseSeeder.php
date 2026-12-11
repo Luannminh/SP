@@ -19,5 +19,8 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        // 43 sản phẩm DT Food từ database/seed_data/products.json
+        $this->call(ProductSeeder::class);
     }
 }

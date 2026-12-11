@@ -6,6 +6,7 @@
 /storage/*.key
 /storage/pail
 /vendor
+/database/dt_food_dev.sqlite
 .env
 .env.backup
 .env.production

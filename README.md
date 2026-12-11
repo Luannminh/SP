@@ -152,6 +152,8 @@ Nếu dự án có Seeder và nhóm yêu cầu tạo dữ liệu mẫu, chạy t
 php artisan db:seed
 ```
 
+Lệnh `db:seed` gọi `ProductSeeder`, nạp **43 sản phẩm DT Food** (tên, mô tả, giá, tồn kho, quy cách, danh mục, URL ảnh) từ `database/seed_data/products.json` – file dữ liệu dùng chung cho cả Laravel (PostgreSQL) và dev server SQLite. Seeder tự bỏ qua nếu `san_pham` đã có dữ liệu. Ảnh sản phẩm nằm trong `public/images/` và được lưu vào bảng `hinh_anh_san_pham`.
+
 Kiểm tra trong pgAdmin 4 tại **Databases > my_project > Schemas > public > Tables**, nhấn Refresh để xem các bảng vừa tạo.
 
 > Không chạy `php artisan migrate:fresh` trên database chứa dữ liệu cần giữ lại vì lệnh này xóa toàn bộ bảng trước khi tạo lại.
