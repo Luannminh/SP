@@ -1,62 +1,44 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { createRoot } from 'react-dom/client';
-import api from './services/api';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+import '../css/app.css';
+
+import { CartProvider } from './context/CartContext';
+import Header from './components/Header';
+import Footer from './components/Footer';
+import HomePage from './pages/HomePage';
+import ProductListPage from './pages/ProductListPage';
+import ProductDetailPage from './pages/ProductDetailPage';
+import CartPage from './pages/CartPage';
+import NotFoundPage from './pages/NotFoundPage';
 
 function App() {
-    const [products, setProducts] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-
-    useEffect(() => {
-        api.get('/products')
-            .then(response => {
-                setProducts(response.data);
-            })
-            .catch(() => {
-                setError('Không thể tải dữ liệu');
-            })
-            .finally(() => {
-                setLoading(false);
-            });
-    }, []);
-
     return (
-        <div className="container mt-5">
-            <h2>Danh sách sản phẩm</h2>
+        <CartProvider>
+            <BrowserRouter>
+                <div className="app-shell d-flex flex-column min-vh-100">
+                    <Header />
 
-            {loading && <p>Đang tải dữ liệu...</p>}
+                    <main className="flex-grow-1">
+                        <Routes>
+                            <Route path="/" element={<HomePage />} />
+                            <Route path="/san-pham" element={<ProductListPage />} />
+                            <Route
+                                path="/san-pham/:productId"
+                                element={<ProductDetailPage />}
+                            />
+                            <Route path="/gio-hang" element={<CartPage />} />
+                            <Route path="*" element={<NotFoundPage />} />
+                        </Routes>
+                    </main>
 
-            {error && (
-                <div className="alert alert-danger">
-                    {error}
+                    <Footer />
                 </div>
-            )}
-
-            <table className="table table-bordered table-striped">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Tên sản phẩm</th>
-                        <th>Giá</th>
-                        <th>Số lượng</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    {products.map(product => (
-                        <tr key={product.id}>
-                            <td>{product.id}</td>
-                            <td>{product.name}</td>
-                            <td>{product.price}</td>
-                            <td>{product.quantity}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
+            </BrowserRouter>
+        </CartProvider>
     );
 }
 
