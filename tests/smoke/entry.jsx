@@ -121,6 +121,12 @@ async function main() {
         Boolean(document.querySelector('.pagination')),
     );
 
+    check(
+        'Danh sách: đọc từ database',
+        document.body.textContent.includes('database SQLite'),
+        document.querySelector('.demo-badge')?.textContent.trim(),
+    );
+
     const paginationText = [...document.querySelectorAll('.pagination .page-item')]
         .map((item) => item.textContent.trim())
         .join(' ');

@@ -119,6 +119,12 @@ export default function ProductListPage() {
                 </div>
             </div>
 
+            {source === 'sqlite' && !loading && (
+                <div className="demo-badge">
+                    Đang đọc từ database SQLite (dev) – dữ liệu bảng giá DT Food
+                </div>
+            )}
+
             {source === 'demo' && !loading && (
                 <div className="demo-badge">
                     Đang hiển thị dữ liệu mẫu (chưa kết nối cơ sở dữ liệu)

@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import react from '@vitejs/plugin-react';
-import { mockApiPlugin } from './vite.mock-api.js';
+import { devApiPlugin } from './vite.dev-api.js';
 
 export default defineConfig({
     plugins: [
@@ -13,9 +13,11 @@ export default defineConfig({
             refresh: true,
         }),
         react(),
-        // Mô phỏng API /api/san-pham khi chạy `npm run dev` độc lập (không có Laravel).
-        // Khi chạy cùng `php artisan serve`, trình duyệt gọi thẳng Laravel nên plugin này không áp dụng.
-        mockApiPlugin(),
+        // Dev-only: API /api/san-pham đọc từ database SQLite
+        // (database/dt_food_dev.sqlite) + phục vụ trang SPA độc lập.
+        // Khi chạy cùng `php artisan serve`, trình duyệt gọi thẳng Laravel
+        // nên plugin này không áp dụng.
+        devApiPlugin(),
     ],
     server: {
         host: '0.0.0.0',

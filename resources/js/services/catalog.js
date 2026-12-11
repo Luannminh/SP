@@ -37,7 +37,15 @@ function mapDetail(data) {
 }
 
 function sourceFromHeaders(headers) {
-    return headers?.['x-dt-data-source'] === 'demo' ? 'demo' : 'api';
+    const raw = headers?.['x-dt-data-source'];
+
+    // 'sqlite': database SQLite của dev server; 'demo': dữ liệu mẫu dự phòng;
+    // còn lại là API Laravel thật (PostgreSQL/Supabase).
+    if (raw === 'sqlite' || raw === 'demo') {
+        return raw;
+    }
+
+    return 'api';
 }
 
 /**
