@@ -1053,3 +1053,55 @@
         color: var(--dt-ink);
     }
 }
+
+/* Quick-view dialog overrides: keep its width and text alignment above generic .dt-dialog rules. */
+.dt-dialog.dt-product-detail-dialog {
+    box-sizing: border-box;
+    width: min(1060px, 94vw);
+    max-width: 1060px;
+    max-height: 90vh;
+    padding: 24px;
+    overflow-y: auto;
+    border: 0;
+    border-radius: 6px;
+    background: #fff;
+    color: #2c1e16;
+    text-align: left;
+}
+.dt-dialog.dt-product-detail-dialog::backdrop { background: rgb(0 0 0 / 50%); }
+.dt-dialog.dt-product-detail-dialog .dt-product-detail-dialog__body {
+    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+    gap: clamp(28px, 3.5vw, 40px);
+}
+.dt-dialog.dt-product-detail-dialog .dt-product-detail-dialog__info { text-align: left; }
+.dt-dialog.dt-product-detail-dialog h2 { font-size: clamp(22px, 2.2vw, 24px); line-height: 1.25; text-align: left; }
+.dt-dialog.dt-product-detail-dialog .dt-product-detail-dialog__info > strong { font-size: 21px; text-align: left; }
+.dt-dialog.dt-product-detail-dialog p.dt-product-detail-dialog__stock { margin: 0 0 18px; color: #5a524c; font-size: 13px; text-align: left; }
+.dt-dialog.dt-product-detail-dialog .dt-product-detail-dialog__buyrow { grid-template-columns: 144px minmax(0, 1fr); gap: 16px; }
+.dt-dialog.dt-product-detail-dialog .dt-product-detail-dialog__quantity { min-height: 48px; }
+.dt-dialog.dt-product-detail-dialog .dt-product-detail-dialog__quantity button { height: 46px; }
+.dt-dialog.dt-product-detail-dialog .dt-product-detail-dialog__buyrow .dt-button {
+    display: inline-flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    justify-content: center;
+    gap: 8px;
+    padding-inline: 18px;
+    background: #7a1216;
+    color: #fff;
+    font-size: 13px;
+    white-space: nowrap;
+}
+.dt-dialog.dt-product-detail-dialog .dt-product-detail-dialog__link { text-align: center; }
+@media (min-width: 768px) {
+    .dt-dialog.dt-product-detail-dialog { padding: 32px; }
+}
+@media (max-width: 650px) {
+    .dt-dialog.dt-product-detail-dialog { width: calc(100% - 24px); max-height: 94vh; padding: 16px; }
+    .dt-dialog.dt-product-detail-dialog .dt-product-detail-dialog__body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .dt-dialog.dt-product-detail-dialog .dt-product-detail-dialog__gallery { padding-top: 0; }
+    .dt-dialog.dt-product-detail-dialog .dt-product-detail-dialog__main-image { width: min(100%, 360px); max-height: 38vh; margin-inline: auto; }
+    .dt-dialog.dt-product-detail-dialog .dt-product-detail-dialog__buyrow { grid-template-columns: 112px minmax(0, 1fr); gap: 10px; }
+    .dt-dialog.dt-product-detail-dialog .dt-product-detail-dialog__buyrow .dt-button { padding-inline: 10px; font-size: 11px; }
+}
