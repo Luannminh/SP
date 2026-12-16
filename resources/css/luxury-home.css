@@ -187,7 +187,7 @@
     .tg-story { padding-inline: 6vw; }
 }
 @media (max-width: 800px) {
-    .dt-header--luxury { position: relative; }
+    .dt-header--luxury { position: sticky; top: 0; }
     .dt-header--luxury .dt-header__inner { grid-template-columns: 1fr auto; padding-block: 12px; }
     .dt-header--luxury .dt-brand { grid-column: 1; }
     .dt-header--luxury .dt-nav--luxury { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; overflow-x: auto; padding: 6px 0 2px; }
