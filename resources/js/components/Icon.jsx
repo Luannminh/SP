@@ -19,6 +19,7 @@ import layers from 'bootstrap-icons/icons/layers.svg?inline';
 import person from 'bootstrap-icons/icons/person.svg?inline';
 import plus from 'bootstrap-icons/icons/plus.svg?inline';
 import receipt from 'bootstrap-icons/icons/receipt.svg?inline';
+import search from 'bootstrap-icons/icons/search.svg?inline';
 import shieldCheck from 'bootstrap-icons/icons/shield-check.svg?inline';
 import truck from 'bootstrap-icons/icons/truck.svg?inline';
 import x from 'bootstrap-icons/icons/x-lg.svg?inline';
@@ -27,7 +28,7 @@ import youtube from 'bootstrap-icons/icons/youtube.svg?inline';
 const icons = {
     arrowCounterclockwise, arrowLeft, arrowRight, boxes, boxSeam, cart, cartCheckFill, cartPlus, check,
     chevronLeft, chevronRight, clipboardCheck, dash, facebook, grid, image,
-    instagram, layers, person, plus, receipt, shieldCheck, truck, x, youtube,
+    instagram, layers, person, plus, receipt, search, shieldCheck, truck, x, youtube,
 };
 
 export default function Icon({ name }) {

@@ -15,7 +15,7 @@ export function ProductCardPlaceholder() {
     );
 }
 
-export default function ProductCard({ product, showActions = false, showBestseller = false, onAction }) {
+export default function ProductCard({ product, showActions = false, showBestseller = false, quickViewLabel = 'Xem chi tiết', onAction }) {
     const hasPriceRange = product.price != null && Number(product.max_price) > Number(product.price);
     const image = product.image_preview_url ?? product.image_url;
     const [orderError, setOrderError] = useState('');
@@ -77,9 +77,9 @@ export default function ProductCard({ product, showActions = false, showBestsell
                         disabled={busy || !Number(product.quantity)}
                         onClick={() => act(false)}
                     >
-                        <Icon name="cartPlus" />
+                        <Icon name="cartPlus" /> Thêm vào giỏ
                     </button>
-                    <button className="dt-button dt-product__buy" type="button" onClick={openDetails}>Xem chi tiết</button>
+                    <button className="dt-button dt-product__buy" type="button" onClick={openDetails}>{quickViewLabel}</button>
                     {orderError && <p role="alert">{orderError}</p>}
                 </div>
             )}
