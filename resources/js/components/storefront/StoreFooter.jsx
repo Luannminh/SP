@@ -15,7 +15,7 @@ export default function StoreFooter({ isHome, onHome, onShop, onInfo }) {
                         <section><h2>Hỗ trợ khách hàng</h2><ul>{supportLinks.map(label => <li key={label}><button type="button" onClick={() => onInfo(label)}>{label}</button></li>)}</ul></section>
                         <section className="tg-footer__contact"><h2>Kết nối với chúng tôi</h2><p>Khánh Hòa, Việt Nam</p><a href="tel:1900636688">1900 636 688</a><a href="mailto:hello@truonggiayen.vn">hello@truonggiayen.vn</a><form onSubmit={event => { event.preventDefault(); onInfo('Đăng ký nhận tin'); }}><label htmlFor="tg-newsletter">Nhận tin ưu đãi & cẩm nang</label><div><input id="tg-newsletter" type="email" placeholder="Email của bạn" required /><button type="submit" aria-label="Đăng ký nhận tin"><Icon name="arrowRight" /></button></div></form></section>
                     </div>
-                    <p className="dt-footer__copyright">© Trương Gia Yến. Bảo lưu mọi quyền.</p>
+                    <p className="dt-footer__copyright">© DT GROUP. Bảo lưu mọi quyền.</p>
                 </> : <>
                     <div className="dt-footer__grid">
                         <div><StoreBrand onHome={onHome} /></div>
@@ -23,7 +23,7 @@ export default function StoreFooter({ isHome, onHome, onShop, onInfo }) {
                         <div><h2>Hỗ trợ khách hàng</h2><ul>{supportLinks.map(label => <li key={label}><button type="button" onClick={() => onInfo(label)}>{label}</button></li>)}</ul></div>
                         <div><h2>Theo dõi chúng tôi</h2><div className="dt-footer__social"><button type="button" aria-label="Facebook" onClick={() => onInfo('Facebook')}>f</button><button type="button" aria-label="YouTube" onClick={() => onInfo('YouTube')}>▶</button><button type="button" aria-label="Instagram" onClick={() => onInfo('Instagram')}><Icon name="instagram" /></button></div><form className="dt-footer__form" onSubmit={event => { event.preventDefault(); onInfo('Đăng ký nhận tin'); }}><label htmlFor="dt-email" className="visually-hidden">Email nhận tin</label><input type="email" id="dt-email" placeholder="Nhập email của bạn" required /><button className="dt-button" type="submit" aria-label="Đăng ký nhận tin"><Icon name="arrowRight" /></button></form></div>
                     </div>
-                    <p className="dt-footer__copyright">© Trương Gia Yến. Bảo lưu mọi quyền.</p>
+                    <p className="dt-footer__copyright">© DT GROUP. Bảo lưu mọi quyền.</p>
                 </>}
             </div>
         </footer>

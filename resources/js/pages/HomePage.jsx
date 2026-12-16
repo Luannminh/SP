@@ -63,7 +63,7 @@ export default function HomePage({ products, status, onShop, onProductAction }) 
                 </div>
                 <div className="tg-hero__visual">
                     <img src="/image/storefront/truong-gia-yen-hero.jpg" alt="Tổ yến tinh khiết và yến chưng trên khay gỗ" fetchPriority="high" />
-                    <div className="tg-hero__seal"><span>TRƯƠNG GIA YẾN</span><strong>TINH HOA<br />YẾN VIỆT</strong><small>PURE · NATURAL · PREMIUM</small></div>
+                    <div className="tg-hero__seal"><span>DT GROUP</span><strong>TINH HOA<br />YẾN VIỆT</strong><small>PURE · NATURAL · PREMIUM</small></div>
                     <div className="tg-hero__caption"><span>01 / 03</span><span>Khởi nguồn từ sự tinh khiết</span></div>
                 </div>
                 <div className="tg-hero__vertical">NÂNG NIU GIÁ TRỊ THIÊN NHIÊN</div>
@@ -98,7 +98,7 @@ export default function HomePage({ products, status, onShop, onProductAction }) 
 
             <section className="tg-story" id="cau-chuyen" aria-labelledby="tg-story-title">
                 <div className="tg-story__image"><img src="/image/storefront/truong-gia-yen-craft.jpg" alt="Đôi tay người thợ tỉ mỉ làm sạch từng sợi yến" loading="lazy" /><span>CHẠM ĐẾN GIÁ TRỊ NGUYÊN BẢN</span></div>
-                <div className="tg-story__copy"><p className="tg-kicker">DI SẢN CỦA SỰ TẬN TÂM</p><h2 id="tg-story-title">Từ đôi tay người thợ<br /><em>đến món quà sức khỏe</em></h2><p>Mỗi tổ yến là kết tinh của thiên nhiên và sự kiên nhẫn. Trương Gia Yến trân trọng từng công đoạn tuyển chọn, làm sạch thủ công và chế biến để giữ lại nét tinh túy vốn có.</p><p>Chúng tôi tin rằng món quà quý giá nhất là sự an tâm — được tạo nên từ nguồn gốc minh bạch, quy trình chỉn chu và tấm lòng gửi trao.</p>
+                <div className="tg-story__copy"><p className="tg-kicker">DI SẢN CỦA SỰ TẬN TÂM</p><h2 id="tg-story-title">Từ đôi tay người thợ<br /><em>đến món quà sức khỏe</em></h2><p>Mỗi tổ yến là kết tinh của thiên nhiên và sự kiên nhẫn. DT Group trân trọng từng công đoạn tuyển chọn, làm sạch thủ công và chế biến để giữ lại nét tinh túy vốn có.</p><p>Chúng tôi tin rằng món quà quý giá nhất là sự an tâm — được tạo nên từ nguồn gốc minh bạch, quy trình chỉn chu và tấm lòng gửi trao.</p>
                     <div className="tg-story__metrics"><div><strong>10<span>+</span></strong><small>Năm kinh nghiệm</small></div><div><strong>100<span>%</span></strong><small>Tự nhiên tinh khiết</small></div><div><strong>50k<span>+</span></strong><small>Khách hàng tin chọn</small></div></div>
                     <a className="tg-link-arrow" href="#lien-he">Tìm hiểu câu chuyện <Icon name="arrowRight" /></a>
                 </div>
