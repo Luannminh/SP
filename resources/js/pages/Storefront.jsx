@@ -160,7 +160,7 @@ export default function Storefront() {
             {screen === '/tai-khoan' && <CustomerAccount refreshCart={refreshCart} />}
             {orderRoute && <OrderPage key={orderRoute.params.code} code={orderRoute.params.code} />}
             {successRoute && <OrderPage key={successRoute.params.code} code={successRoute.params.code} success />}
-            <StoreFooter isHome={screen === '/'} onHome={goHome} onShop={() => openCatalog()} onInfo={openInfo} />
+            <StoreFooter onHome={goHome} onShop={() => openCatalog()} onInfo={openInfo} />
 
             {(isCatalog || detailRoute || screen === '/') && (
                 <div className="dt-dialog dt-cart-dialog" ref={cartPopup} popover="auto" role="dialog" aria-labelledby="dt-cart-dialog-title">
