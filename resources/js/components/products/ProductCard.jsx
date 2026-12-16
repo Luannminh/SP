@@ -77,7 +77,7 @@ export default function ProductCard({ product, showActions = false, showBestsell
                         disabled={busy || !Number(product.quantity)}
                         onClick={() => act(false)}
                     >
-                        <Icon name="cartPlus" />
+                        <Icon name="cartPlus" /> <span>Thêm vào giỏ</span>
                     </button>
                     <button className="dt-button dt-product__buy" type="button" onClick={openDetails}>Xem chi tiết</button>
                     {orderError && <p role="alert">{orderError}</p>}
