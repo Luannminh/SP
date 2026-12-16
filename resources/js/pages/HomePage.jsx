@@ -75,7 +75,6 @@ export default function HomePage({ products, categories, status, onShop, onProdu
                     </article>
                     <article className="dt-story-row dt-story-row--reverse" data-reveal>
                         <div className="dt-story-row__copy"><p className="dt-brand-story__eyebrow">CHUẨN MỰC TRONG TỪNG SẢN PHẨM</p><h3>Chuẩn mực và Minh bạch</h3><p>{qualityStory}</p>
-                            <div className="dt-quality-badges" aria-label="Tiêu chuẩn chất lượng"><span>Chứng nhận<br /><strong>ISO</strong></span><span>Tiêu chuẩn<br /><strong>HACCP</strong></span><span>An toàn thực phẩm<br /><strong>ATTP</strong></span><span>Nguồn gốc<br /><strong>Hữu cơ</strong></span></div>
                         </div>
                         <div className="dt-story-row__image"><img src="/image/storefront/dt-group-quality-control.jpg" alt="Kiểm định chất lượng hũ yến trong môi trường chế biến sạch" loading="lazy" /><span className="dt-story-row__caption">02 · CHĂM CHÚT TỪ TÂM</span></div>
                     </article>
