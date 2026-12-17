@@ -10,7 +10,7 @@ import StoreFooter from '../components/storefront/StoreFooter';
 import StoreHeader from '../components/storefront/StoreHeader';
 import { getProduct, listProducts } from '../services/products';
 import { requestMessage, shop } from '../services/shop';
-import { catalogUrl, productCategories, productUrl } from '../storefront/catalog';
+import { catalogUrl, formatPrice, productCategories, productUrl } from '../storefront/catalog';
 import '../../css/storefront.css';
 import '../../css/shopping.css';
 
@@ -34,7 +34,6 @@ export default function Storefront() {
     const [panel, setPanel] = useState('');
     const dialog = useRef(null);
     const cartPopup = useRef(null);
-    const popupTimer = useRef(null);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -63,9 +62,27 @@ export default function Storefront() {
         return () => controller.abort();
     }, []);
 
+    useEffect(() => {
+        function closeOnPageScroll(event) {
+            if (!cartPopup.current?.matches(':popover-open')) return;
+            if (cartPopup.current.contains(event.target)) return;
+            closeCartPopup();
+        }
+        window.addEventListener('scroll', closeOnPageScroll, true);
+        return () => window.removeEventListener('scroll', closeOnPageScroll, true);
+    }, []);
+
     async function refreshCart() {
         setCart(await shop('gio-hang'));
         setCartError('');
+    }
+
+    async function removeCartItem(item) {
+        try {
+            await changeCart('delete', item.variant_id, 0, item.unit);
+        } catch (error) {
+            setCartError(requestMessage(error));
+        }
     }
 
     async function changeCart(method, variantId, quantity, unit = 'LE') {
@@ -80,20 +97,18 @@ export default function Storefront() {
         if (buyNow) {
             navigate(`/dat-hang?${new URLSearchParams({ muc: `${variantId}:LE` })}`);
         } else if (cartPopup.current) {
-            window.clearTimeout(popupTimer.current);
             cartPopup.current.showPopover();
-            popupTimer.current = window.setTimeout(closeCartPopup, 2000);
         }
     }
 
     function closeCartPopup() {
-        window.clearTimeout(popupTimer.current);
         if (cartPopup.current?.matches(':popover-open')) cartPopup.current.hidePopover();
     }
 
-    async function orderProduct(product, buyNow) {
+    async function orderProduct(product, buyNow, quantity = 1, variantId = null) {
         const { variants } = await getProduct(product.id);
-        if (variants.length === 1) await orderVariant(variants[0].id, 1, buyNow);
+        const variant = variants.find(item => String(item.id) === String(variantId)) ?? variants[0];
+        if (variant) await orderVariant(variant.id, quantity, buyNow);
         else navigate(productUrl(product.slug));
     }
 
@@ -147,12 +162,27 @@ export default function Storefront() {
             {successRoute && <OrderPage key={successRoute.params.code} code={successRoute.params.code} success />}
             <StoreFooter onHome={goHome} onShop={() => openCatalog()} onInfo={openInfo} />
 
-            {(screen === '/' || isCatalog || detailRoute) && (
+            {(isCatalog || detailRoute || screen === '/') && (
                 <div className="dt-dialog dt-cart-dialog" ref={cartPopup} popover="auto" role="dialog" aria-labelledby="dt-cart-dialog-title">
                     <button className="dt-dialog__close" type="button" aria-label="Đóng" onClick={closeCartPopup}><Icon name="x" /></button>
-                    <span className="dt-cart-dialog__icon"><Icon name="cartCheckFill" /></span>
-                    <h2 id="dt-cart-dialog-title">Đã thêm vào giỏ hàng</h2>
-                    <Link className="dt-button dt-detail__cart" to="/gio-hang">Xem giỏ hàng</Link>
+                    <h2 id="dt-cart-dialog-title">Giỏ hàng <span>({cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0})</span></h2>
+                    {cartError && <p className="dt-shop-error" role="alert">{cartError}</p>}
+                    {!cart?.items.length && <p className="dt-mini-cart__empty">Giỏ hàng đang trống.</p>}
+                    {!!cart?.items.length && <div className="dt-mini-cart__items">{cart.items.map(item => <div className="dt-mini-cart__item" key={item.key}>
+                        {item.image_url && (item.slug ? <Link to={productUrl(item.slug)} onClick={closeCartPopup}><img src={item.image_url} alt="" /></Link> : <img src={item.image_url} alt="" />)}
+                        <div className="dt-mini-cart__item-info">
+                            {item.slug ? <Link to={productUrl(item.slug)} onClick={closeCartPopup}>{item.name}</Link> : <strong>{item.name}</strong>}
+                            <small>{item.variant} · {item.label}</small>
+                            <small>Số lượng: {item.quantity}</small>
+                            <button className="dt-mini-cart__remove" type="button" onClick={() => removeCartItem(item)}>Xóa sản phẩm</button>
+                        </div>
+                        <strong className="dt-mini-cart__price">{formatPrice(item.subtotal)}</strong>
+                    </div>)}</div>}
+                    {!!cart?.items.length && <>
+                        <p className="dt-mini-cart__total"><span>Tạm tính</span><strong>{formatPrice(cart.items.reduce((sum, item) => sum + item.subtotal, 0))}</strong></p>
+                        <Link className="dt-button dt-mini-cart__checkout" to={`/dat-hang?${new URLSearchParams(cart.items.map(item => ['muc', item.key]))}`} onClick={closeCartPopup}>Tiến hành thanh toán</Link>
+                    </>}
+                    <Link className="dt-mini-cart__view" to="/gio-hang" onClick={closeCartPopup}>Xem giỏ hàng</Link>
                 </div>
             )}
 

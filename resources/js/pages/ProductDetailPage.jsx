@@ -155,6 +155,7 @@ function ProductOverview({ product, onOrder }) {
                         <output>{quantity}</output>
                         <button type="button" aria-label="Tăng số lượng" disabled={quantity >= stock} onClick={() => setQuantity(count => Math.min(stock, count + 1))}><Icon name="plus" /></button>
                     </div>
+                    {variant && <span className="dt-detail__stock">Tồn kho: {stock.toLocaleString('vi-VN')}</span>}
                     {variant && stock === 0 && <span role="status">Hết hàng</span>}
                 </div>
 
