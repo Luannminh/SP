@@ -39,7 +39,7 @@ export default function StoreFooter({ onHome, onShop, onInfo }) {
                         </form>
                     </div>
                 </div>
-                <p className="dt-footer__copyright">© DTNEST. Bảo lưu mọi quyền.</p>
+                <p className="dt-footer__copyright">© DT GROUP. Bảo lưu mọi quyền.</p>
             </div>
         </footer>
     );

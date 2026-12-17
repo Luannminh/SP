@@ -32,14 +32,17 @@ export default function ProductsPage({ products, categories, category, query, st
     }, []);
     const activeCategory = categories.find(item => item.slug === category);
     const brands = [...new Set(products.map(product => product.brand).filter(Boolean))].sort();
-    const searchTerm = normalize(query);
-    const visibleProducts = products.filter(product => (
+    const searchTerms = normalize(query).split(' ').filter(Boolean);
+    const visibleProducts = products.filter(product => {
+        const normalizedName = normalize(product.name);
+        return (
         (!activeCategory || product.category?.slug === activeCategory.slug)
-        && normalize([product.name, product.description].join(' ')).includes(searchTerm)
+        && searchTerms.every(term => normalizedName.includes(term))
         && (!selectedBrands.length || selectedBrands.includes(product.brand))
         && (!selectedPrices.length || (product.price != null
             && selectedPrices.some(range => product.price >= range.min && product.price < range.max)))
-    ));
+        );
+    });
     const remainingCount = visibleProducts.length - limit;
     const resultText = {
         loading: 'Đang tải sản phẩm…',
@@ -123,7 +126,7 @@ export default function ProductsPage({ products, categories, category, query, st
                     </aside>
 
                     <section aria-label="Danh sách sản phẩm">
-                        {searchTerm && <p className="dt-feedback">Tìm theo từ khóa “{query}”</p>}
+                        {searchTerms.length > 0 && <p className="dt-feedback">Tìm theo tên sản phẩm “{query}”</p>}
                         <div className="dt-catalog-toolbar">
                             <p className="dt-feedback dt-catalog__results" role={status === 'error' ? 'alert' : 'status'}>{resultText}</p>
                             <form role="search" onSubmit={event => { event.preventDefault(); onSearch(category, term); }}>
@@ -134,7 +137,7 @@ export default function ProductsPage({ products, categories, category, query, st
                         <div className="dt-grid dt-catalog__grid" aria-busy={status === 'loading'}>
                             {status === 'loading' && Array.from({ length: columns * 3 }, (_, index) => <ProductCardPlaceholder key={index} />)}
                             {visibleProducts.slice(0, limit).map(product => (
-                                <ProductCard key={product.id} product={product} showActions onAction={buyNow => onProductAction(product, buyNow)} />
+                                <ProductCard key={product.id} product={product} showActions onAction={(buyNow, quantity, variantId) => onProductAction(product, buyNow, quantity, variantId)} />
                             ))}
                         </div>
                         {remainingCount > 0 && (

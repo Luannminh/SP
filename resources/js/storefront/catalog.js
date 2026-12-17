@@ -16,7 +16,13 @@ export const promotions = [
 ];
 
 export function normalize(text = '') {
-    return text.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').trim();
+    return text.toLowerCase()
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .replace(/đ/g, 'd')
+        .replace(/[^\p{Letter}\p{Number}]+/gu, ' ')
+        .trim()
+        .replace(/\s+/g, ' ');
 }
 
 export function productUrl(slug) {

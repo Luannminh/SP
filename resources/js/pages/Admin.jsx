@@ -42,7 +42,7 @@ function adminRequest(token, path, options = {}) {
 }
 
 function AdminBrand() {
-    return <Link className="adm-brand" to="/" aria-label="DTNEST, trang chủ"><img src="/image/icon/logo_1.png" alt="" /><strong>DTNEST<small>Tinh hoa yến Việt</small></strong></Link>;
+    return <Link className="adm-brand" to="/" aria-label="DT Group, trang chủ"><img src="/image/icon/logo_1.png" alt="" /><strong>DT GROUP<small>Tinh hoa yến Việt</small></strong></Link>;
 }
 
 function AdminLogin({ onLogin }) {
