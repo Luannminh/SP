@@ -76,11 +76,6 @@ export default function HomePage({ products, categories, status, onShop, onProdu
                                 {count > 0 && <span className="dt-category__count">{count} sản phẩm</span>}
                             </Link>;
                         })}
-                        <Link className="dt-category-gift" to={catalogUrl(resolveCategory(categories, ['quà tặng', 'quà biếu', 'combo', 'hop-qua'], 'qua-bieu'))}>
-                            <span className="dt-category-gift__icon"><Icon name="boxSeam" /></span>
-                            <strong>Quà tặng &amp; Combo</strong>
-                            <span>Xem ngay <Icon name="arrowRight" /></span>
-                        </Link>
                     </div>
                 </section>
 
