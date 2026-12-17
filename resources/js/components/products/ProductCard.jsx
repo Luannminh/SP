@@ -14,16 +14,20 @@ export function ProductCardPlaceholder() {
     );
 }
 
-export default function ProductCard({ product, showActions = false, onAction }) {
+export default function ProductCard({ product, onAction }) {
     const hasPriceRange = product.price != null && Number(product.max_price) > Number(product.price);
     const image = product.image_preview_url ?? product.image_url;
+    const detailUrl = productUrl(product.slug);
+    const outOfStock = !Number(product.quantity);
     const [orderError, setOrderError] = useState('');
     const [busy, setBusy] = useState(false);
-    async function act(buyNow) {
+
+    async function addToCart() {
+        if (!onAction) return;
         setBusy(true);
         setOrderError('');
         try {
-            await onAction(buyNow);
+            await onAction(false);
         } catch (error) {
             setOrderError(requestMessage(error));
         } finally {
@@ -33,32 +37,37 @@ export default function ProductCard({ product, showActions = false, onAction }) 
 
     return (
         <article className="dt-product">
-            <h3>
-                <Link to={productUrl(product.slug)}>
-                    <span className="dt-product__media" aria-hidden="true">
-                        {image ? (
-                            <img src={image} alt="" loading={product.image_preview_url ? 'eager' : 'lazy'} decoding="async" />
-                        ) : <span>Chưa có ảnh</span>}
-                    </span>
-                    <span>{product.name}</span>
+            <div className="dt-product__media">
+                <Link className="dt-product__media-link" to={detailUrl} aria-label={product.name} tabIndex={-1}>
+                    {image ? (
+                        <img src={image} alt="" loading={product.image_preview_url ? 'eager' : 'lazy'} decoding="async" />
+                    ) : <span>Chưa có ảnh</span>}
                 </Link>
+                <div className="dt-product__overlay">
+                    <button
+                        className="dt-product__overlay-cart"
+                        type="button"
+                        disabled={busy || outOfStock || !onAction}
+                        aria-busy={busy || undefined}
+                        onClick={addToCart}
+                    >
+                        {busy ? 'Đang thêm…' : (outOfStock ? 'Hết hàng' : 'Thêm vào giỏ')}
+                    </button>
+                    <Link
+                        className="dt-product__overlay-view"
+                        to={detailUrl}
+                        title="Xem chi tiết"
+                        aria-label="Xem chi tiết"
+                    >
+                        <Icon name="eye" />
+                    </Link>
+                </div>
+            </div>
+            <h3>
+                <Link to={detailUrl}>{product.name}</Link>
             </h3>
             <strong>{hasPriceRange && 'Từ '}{formatPrice(product.price)}</strong>
-            {showActions && (
-                <div className="dt-product__actions">
-                    <button
-                        className="dt-button dt-product__cart"
-                        type="button"
-                        aria-label="Thêm vào giỏ hàng"
-                        disabled={busy || !Number(product.quantity)}
-                        onClick={() => act(false)}
-                    >
-                        <Icon name="cartPlus" />
-                    </button>
-                    <button className="dt-button dt-product__buy" type="button" disabled={busy || !Number(product.quantity)} onClick={() => act(true)}>Mua ngay</button>
-                    {orderError && <p role="alert">{orderError}</p>}
-                </div>
-            )}
+            {orderError && <p className="dt-product__error" role="alert">{orderError}</p>}
         </article>
     );
 }

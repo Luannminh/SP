@@ -4,7 +4,7 @@ import ProductCard, { ProductCardPlaceholder } from '../components/products/Prod
 import HeroBanner from '../components/storefront/HeroBanner';
 import { catalogUrl, featuredProducts } from '../storefront/catalog';
 
-export default function HomePage({ products, categories, status, onShop }) {
+export default function HomePage({ products, categories, status, onShop, onProductAction }) {
     const featured = featuredProducts(products);
 
     return (
@@ -43,7 +43,9 @@ export default function HomePage({ products, categories, status, onShop }) {
                     {status === 'ready' && featured.length === 0 && <p className="dt-feedback">Chưa có sản phẩm nổi bật.</p>}
                     <div className="dt-grid" aria-busy={status === 'loading'}>
                         {status === 'loading' && Array.from({ length: 4 }, (_, index) => <ProductCardPlaceholder key={index} />)}
-                        {featured.map(product => <ProductCard key={product.id} product={product} />)}
+                        {featured.map(product => (
+                            <ProductCard key={product.id} product={product} onAction={buyNow => onProductAction(product, buyNow)} />
+                        ))}
                     </div>
                 </section>
             </div>

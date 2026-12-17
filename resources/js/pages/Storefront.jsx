@@ -137,7 +137,7 @@ export default function Storefront() {
                 />
             )}
             {screen === '/' && (
-                <HomePage products={products} categories={categories} status={status} onShop={openCatalog} />
+                <HomePage products={products} categories={categories} status={status} onShop={openCatalog} onProductAction={orderProduct} />
             )}
             {screen === '/gio-hang' && <CartPage cart={cart} cartError={cartError} changeCart={changeCart} />}
             {screen === '/dat-hang' && <CheckoutPage key={search} customer={cart?.customer} refreshCart={refreshCart} />}
@@ -147,7 +147,7 @@ export default function Storefront() {
             {successRoute && <OrderPage key={successRoute.params.code} code={successRoute.params.code} success />}
             <StoreFooter onHome={goHome} onShop={() => openCatalog()} onInfo={openInfo} />
 
-            {(isCatalog || detailRoute) && (
+            {(screen === '/' || isCatalog || detailRoute) && (
                 <div className="dt-dialog dt-cart-dialog" ref={cartPopup} popover="auto" role="dialog" aria-labelledby="dt-cart-dialog-title">
                     <button className="dt-dialog__close" type="button" aria-label="Đóng" onClick={closeCartPopup}><Icon name="x" /></button>
                     <span className="dt-cart-dialog__icon"><Icon name="cartCheckFill" /></span>

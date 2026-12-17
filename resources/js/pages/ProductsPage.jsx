@@ -134,7 +134,7 @@ export default function ProductsPage({ products, categories, category, query, st
                         <div className="dt-grid dt-catalog__grid" aria-busy={status === 'loading'}>
                             {status === 'loading' && Array.from({ length: columns * 3 }, (_, index) => <ProductCardPlaceholder key={index} />)}
                             {visibleProducts.slice(0, limit).map(product => (
-                                <ProductCard key={product.id} product={product} showActions onAction={buyNow => onProductAction(product, buyNow)} />
+                                <ProductCard key={product.id} product={product} onAction={buyNow => onProductAction(product, buyNow)} />
                             ))}
                         </div>
                         {remainingCount > 0 && (
