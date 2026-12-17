@@ -8,8 +8,10 @@ export function ProductCardPlaceholder() {
     return (
         <div className="dt-product dt-product--placeholder" aria-hidden="true">
             <div className="dt-product__media dt-media-placeholder" />
-            <span />
-            <span />
+            <div className="dt-product__body">
+                <span />
+                <span />
+            </div>
         </div>
     );
 }
@@ -63,11 +65,13 @@ export default function ProductCard({ product, onAction }) {
                     </Link>
                 </div>
             </div>
-            <h3>
-                <Link to={detailUrl}>{product.name}</Link>
-            </h3>
-            <strong>{hasPriceRange && 'Từ '}{formatPrice(product.price)}</strong>
-            {orderError && <p className="dt-product__error" role="alert">{orderError}</p>}
+            <div className="dt-product__body">
+                <h3>
+                    <Link to={detailUrl}>{product.name}</Link>
+                </h3>
+                <strong>{hasPriceRange && 'Từ '}{formatPrice(product.price)}</strong>
+                {orderError && <p className="dt-product__error" role="alert">{orderError}</p>}
+            </div>
         </article>
     );
 }

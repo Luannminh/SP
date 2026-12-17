@@ -349,9 +349,10 @@
 
 .dt-product {
     display: grid;
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows: auto 1fr;
     min-width: 0;
-    padding: clamp(6px, .9vw, 13px);
+    overflow: hidden;
+    isolation: isolate;
     border: 1px solid var(--dt-line);
     border-radius: 8px;
     background: var(--dt-paper);
@@ -359,8 +360,16 @@
 }
 
 .dt-product:hover { border-color: #d5af74; }
+.dt-product__body {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    align-items: start;
+    min-width: 0;
+    padding: clamp(10px, 1vw, 14px) clamp(10px, 1.15vw, 16px);
+}
+
 .dt-product h3 {
-    margin: clamp(8px, 1vw, 14px) 0 0;
+    margin: 0;
     font-size: clamp(13px, 1.38vw, 19px);
     font-weight: 750;
     line-height: 1.25;
@@ -380,7 +389,7 @@
     aspect-ratio: 1.54;
     overflow: hidden;
     isolation: isolate;
-    border-radius: 5px;
+    border-radius: 0;
     background: #f0e2c5;
     color: var(--dt-muted);
     font-size: 12px;
@@ -497,7 +506,7 @@
     }
 }
 
-.dt-product > strong {
+.dt-product__body > strong {
     justify-self: start;
     margin-top: 6px;
     color: var(--dt-red);
@@ -551,9 +560,9 @@
 .dt-catalog__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dt-catalog__results { margin: 0 0 14px; }
 
-.dt-product--placeholder { grid-template-rows: auto auto auto; align-content: start; justify-items: center; row-gap: 12px; }
-.dt-product--placeholder > span { display: block; width: 70%; height: 12px; border-radius: 4px; background: #ecdfcb; }
-.dt-product--placeholder > span:last-child { width: 34%; margin-bottom: 5px; }
+.dt-product--placeholder .dt-product__body { grid-template-rows: auto auto; align-content: start; justify-items: center; row-gap: 10px; }
+.dt-product--placeholder .dt-product__body > span { display: block; width: 70%; height: 12px; border-radius: 4px; background: #ecdfcb; }
+.dt-product--placeholder .dt-product__body > span:last-child { width: 34%; margin-bottom: 5px; }
 .dt-store .dt-media-placeholder { background: #f0e4d2; }
 
 .dt-filters {
