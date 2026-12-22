@@ -15,6 +15,16 @@ const familySolutions = [
 const originStory = 'Có những món quà quý giá nhất không đến từ phòng thí nghiệm, mà được thiên nhiên chắt chiu qua nắng, gió và sóng biển. Ở vùng biển Khánh Hòa – nơi những vách đá đảo yến vươn mình giữa đại dương trong xanh – có hai báu vật cùng lớn lên từ một miền đất: Tổ yến thiên nhiên giàu đạm, cùng rong nho mọng nước. DT Group bắt đầu hành trình của mình bằng khát vọng mang trọn vẹn tinh hoa của cả Biển và Đảo ấy vào nhịp sống hiện đại – tiện lợi hơn, dễ thưởng thức hơn, nhưng vẫn giữ nguyên vẹn sự thuần khiết ban đầu.';
 const qualityStory = 'Chúng tôi hiểu rằng, khi chọn mua thực phẩm chăm sóc sức khỏe cho con nhỏ hay cha mẹ già, điều khách hàng lo lắng nhất không phải là giá cả – mà là niềm tin. Giữa một thị trường thật giả lẫn lộn, DT Group chọn con đường bền vững: Minh bạch bằng tiêu chuẩn quốc tế. Từng hũ yến chưng, chén chè yến hay gói rong nho tách nước đều được sản xuất khép kín, tiệt trùng hiện đại, mang theo mã vạch truy xuất rõ ràng và hàm lượng thành phần trung thực.';
 
+const categoryCards = [
+    { name: 'Yến chưng', hints: ['yen-chung', 'yến chưng'], fallbackSlug: 'yen-chung', image: '/image/storefront/yen-duong-phen.jpg' },
+    { name: 'Sữa yến', hints: ['sua-yen', 'sữa yến'], fallbackSlug: 'sua-yen', image: '/image/storefront/milk-nest.jpg' },
+    { name: 'Yến tươi', hints: ['yen-tuoi', 'yến tươi'], fallbackSlug: 'yen-tuoi', image: '/image/storefront/yen-tho-800g.jpg' },
+    { name: 'Rong nho', hints: ['rong-nho', 'rong nho'], fallbackSlug: 'rong-nho', image: '/image/storefront/khasea-sea-grapes.jpg' },
+    { name: 'Thạch rong nho', hints: ['thach-rong-nho', 'thạch rong nho'], fallbackSlug: 'thach-rong-nho', image: '/image/storefront/okinawa-jelly.jpg' },
+    { name: 'Chè yến', hints: ['che-yen', 'chè yến'], fallbackSlug: 'che-yen', image: '/image/storefront/che-yen-rong-nho.jpg' },
+    { name: 'Nước trái cây yến sào', hints: ['nuoc-trai-cay-yen-sao', 'nước trái cây yến sào'], fallbackSlug: 'nuoc-trai-cay-yen-sao', image: '/image/storefront/calcium-nest.jpg' },
+];
+
 function resolveCategory(categories, hints, fallback) {
     const match = categories.find(category => hints.some(hint => normalize(`${category.name} ${category.slug}`).includes(normalize(hint))));
     return match?.slug ?? fallback;
@@ -45,19 +55,25 @@ export default function HomePage({ products, categories, status, onShop, onProdu
         <main>
             <HeroBanner onShop={onShop} />
             <div className="dt-shell dt-main">
-                <section id="danh-muc" className="dt-section" aria-labelledby="dt-category-title">
-                    <div className="dt-section__heading dt-section__heading--center">
+                <section id="danh-muc" className="dt-category-section" aria-labelledby="dt-category-title">
+                    <header className="dt-category-section__heading">
+                        <p className="dt-category-section__eyebrow">DT GROUP · TINH HOA YẾN VIỆT</p>
                         <h2 id="dt-category-title">Danh mục sản phẩm</h2>
-                        <Link className="dt-text-button" to={catalogUrl()}>Xem tất cả <Icon name="arrowRight" /></Link>
-                    </div>
-                    <div className="dt-category-grid dt-category-grid--seven" aria-busy={status === 'loading'}>
-                        {status === 'loading' && Array.from({ length: 7 }, (_, index) => <div className="dt-category" key={index} aria-hidden="true"><span className="dt-category__photo dt-media-placeholder" /></div>)}
-                        {categories.map(category => {
-                            const fallback = normalize(category.name).includes('nuoc trai cay yen sao') ? '/image/storefront/che-yen-rong-nho.jpg' : null;
-                            const image = category.image || fallback;
-                            return <Link className="dt-category" key={category.slug} to={catalogUrl(category.slug)}>
-                                <span className="dt-category__photo" aria-hidden="true">{image && <img src={image} alt="" loading={category.imagePreview ? 'eager' : 'lazy'} decoding="async" />}</span>
-                                <strong>{category.name}</strong>
+                        <span className="dt-category-section__ornament" aria-hidden="true"><i /></span>
+                        <Link className="dt-category-section__all" to={catalogUrl()}>Xem tất cả <Icon name="arrowRight" /></Link>
+                    </header>
+                    <div className="dt-category-grid" aria-busy={status === 'loading'}>
+                        {categoryCards.map((item, index) => {
+                            const category = categories.find(entry => item.hints.some(hint => normalize(`${entry.name} ${entry.slug}`).includes(normalize(hint))));
+                            const image = category?.image || item.image;
+                            const count = category ? products.filter(product => product.category?.slug === category.slug).length : 0;
+                            return <Link className={index < 4 ? 'dt-category dt-category--featured' : 'dt-category'} key={item.fallbackSlug} to={catalogUrl(category?.slug ?? item.fallbackSlug)}>
+                                <span className="dt-category__photo" aria-hidden="true">
+                                    {image && <img src={image} alt="" loading={category?.imagePreview ? 'eager' : 'lazy'} decoding="async" />}
+                                </span>
+                                <strong>{item.name}</strong>
+                                {index < 4 && <span className="dt-category__explore">Khám phá <Icon name="arrowRight" /></span>}
+                                {count > 0 && <span className="dt-category__count">{count} sản phẩm</span>}
                             </Link>;
                         })}
                     </div>
