@@ -6,6 +6,7 @@ import ProductDetailPage from './ProductDetailPage';
 import ProductsPage from './ProductsPage';
 import { CartPage, CheckoutPage } from './ShoppingPages';
 import { CustomerAccount, CustomerLogin, OrderPage } from './CustomerPages';
+import OrderLookupPage from './OrderLookupPage';
 import StoreFooter from '../components/storefront/StoreFooter';
 import StoreHeader from '../components/storefront/StoreHeader';
 import { getProduct, listProducts } from '../services/products';
@@ -136,6 +137,7 @@ export default function Storefront() {
                 categories={categories}
                 isCatalog={isCatalog || Boolean(detailRoute)}
                 isHome={screen === '/'}
+                isLookup={screen === '/tra-cuu-don'}
                 category={product?.category?.slug ?? category}
                 onAccount={() => navigate(cart?.customer ? '/tai-khoan' : '/dang-nhap')}
             />
@@ -160,8 +162,9 @@ export default function Storefront() {
             {screen === '/dat-hang' && <CheckoutPage key={search} customer={cart?.customer} refreshCart={refreshCart} />}
             {screen === '/dang-nhap' && <CustomerLogin refreshCart={refreshCart} />}
             {screen === '/tai-khoan' && <CustomerAccount refreshCart={refreshCart} />}
-            {orderRoute && <OrderPage key={orderRoute.params.code} code={orderRoute.params.code} />}
-            {successRoute && <OrderPage key={successRoute.params.code} code={successRoute.params.code} success />}
+            {screen === '/tra-cuu-don' && <OrderLookupPage customer={cart?.customer} />}
+            {orderRoute && <OrderPage key={orderRoute.params.code} code={orderRoute.params.code} customer={cart?.customer} />}
+            {successRoute && <OrderPage key={successRoute.params.code} code={successRoute.params.code} success customer={cart?.customer} />}
             <StoreFooter onHome={goHome} onShop={() => openCatalog()} onInfo={openInfo} />
 
             {(isCatalog || detailRoute || screen === '/') && (

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import StoreBrand from './StoreBrand';
 import Icon from '../Icon';
 
@@ -18,9 +19,12 @@ export default function StoreFooter({ onHome, onShop, onInfo }) {
                     </div>
                     <div>
                         <h2>Hỗ trợ khách hàng</h2>
-                        <ul>{supportLinks.map(label => (
-                            <li key={label}><button type="button" onClick={() => onInfo(label)}>{label}</button></li>
-                        ))}</ul>
+                        <ul>
+                            <li><Link to="/tra-cuu-don">Tra cứu đơn hàng</Link></li>
+                            {supportLinks.map(label => (
+                                <li key={label}><button type="button" onClick={() => onInfo(label)}>{label}</button></li>
+                            ))}
+                        </ul>
                     </div>
                     <div>
                         <h2>Theo dõi chúng tôi</h2>

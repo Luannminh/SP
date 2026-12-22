@@ -3,12 +3,8 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import Icon from '../components/Icon';
 import { requestMessage, shop } from '../services/shop';
 import { formatPrice } from '../storefront/catalog';
+import { formatDate, methodLabels, orderError, paymentLabels, statusLabels } from '../storefront/orders';
 import { ErrorMessage, Field, ShopHeading } from './ShoppingPages';
-
-const statusLabels = {
-    PENDING: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', PROCESSING: 'Đang chuẩn bị',
-    SHIPPING: 'Đang giao', DELIVERED: 'Đã giao', CANCELLED: 'Đã hủy',
-};
 
 export function CustomerLogin({ refreshCart }) {
     const navigate = useNavigate();
@@ -57,6 +53,7 @@ export function CustomerLogin({ refreshCart }) {
                 <button type="submit" className="dt-button" disabled={busy}>{busy ? 'Đang xử lý…' : challenge ? 'Xác minh và đăng nhập' : 'Lấy mã OTP'}</button>
                 {challenge && <button className="dt-text-button" type="button" onClick={() => { setChallenge(null); setOtp(''); }}>Yêu cầu mã mới</button>}
             </form>
+            <p className="dt-lookup-account">Mua hàng không cần tài khoản? <Link to="/tra-cuu-don">Tra cứu đơn hàng</Link></p>
         </div>
     </main>;
 }
@@ -237,16 +234,75 @@ export function CustomerAccount({ refreshCart }) {
     </main>;
 }
 
-export function OrderPage({ code, success }) {
+function CancelOrder({ code, onCancelled, onStale }) {
+    const [open, setOpen] = useState(false);
+    const [reason, setReason] = useState('');
+    const [missing, setMissing] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+
+    async function submit(event) {
+        event.preventDefault();
+        setError('');
+        if (!reason.trim()) {
+            setMissing(true);
+            event.currentTarget.elements.reason.focus();
+            return;
+        }
+        setBusy(true);
+        try {
+            onCancelled(await shop(`don-hang/${encodeURIComponent(code)}/huy`, { method: 'post', data: { ly_do_huy: reason.trim() } }));
+        } catch (error) {
+            // The order changed or access ran out, so show what the server has now.
+            if ([404, 409].includes(error.response?.status)) onStale(orderError(error));
+            else setError(orderError(error));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    if (!open) {
+        return <div className="dt-order-cancel">
+            <button type="button" className="dt-outline-button" onClick={() => setOpen(true)}>Hủy đơn hàng</button>
+        </div>;
+    }
+    return <form className="dt-order-cancel" onSubmit={submit} noValidate>
+        <label className="dt-shop-field">
+            <span>Lý do hủy đơn</span>
+            <textarea name="reason" rows={3} maxLength={1000} autoFocus value={reason}
+                aria-invalid={missing || undefined} aria-describedby={missing ? 'dt-cancel-error' : undefined}
+                onChange={event => { setReason(event.target.value); setMissing(false); }} />
+        </label>
+        {missing && <p className="dt-field-error" id="dt-cancel-error" role="alert">Nhập lý do hủy đơn.</p>}
+        <ErrorMessage message={error} />
+        <button type="submit" className="dt-button" disabled={busy}>{busy ? 'Đang hủy…' : 'Xác nhận hủy đơn'}</button>
+        <button type="button" className="dt-outline-button" disabled={busy} onClick={() => setOpen(false)}>Giữ đơn hàng</button>
+    </form>;
+}
+
+export function OrderPage({ code, success, customer }) {
+    const { state } = useLocation();
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
+    const [missing, setMissing] = useState(false);
+    const [version, setVersion] = useState(0);
+    const [actionError, setActionError] = useState('');
+    const [message, setMessage] = useState('');
     useEffect(() => {
         const controller = new AbortController();
-        shop(`don-hang/${encodeURIComponent(code)}`, { signal: controller.signal }).then(setData).catch(error => {
-            if (!controller.signal.aborted) setError(requestMessage(error));
+        shop(`don-hang/${encodeURIComponent(code)}`, { signal: controller.signal }).then(result => {
+            setData(result);
+            setError('');
+        }).catch(error => {
+            if (controller.signal.aborted) return;
+            if (error.response?.status === 404) {
+                setData(null);
+                setMissing(true);
+            }
+            setError(orderError(error));
         });
         return () => controller.abort();
-    }, [code]);
+    }, [code, version]);
 
     if (success && data) {
         return <main className="dt-order-success">
@@ -256,24 +312,60 @@ export function OrderPage({ code, success }) {
             <p>Mã đơn hàng <strong>#{data.order.ma_don_hang}</strong></p>
             <Link className="dt-button" to={`/don-hang/${code}`}>Theo dõi đơn hàng</Link>
             <Link className="dt-outline-button" to="/san-pham">Tiếp tục mua sắm</Link>
+            {customer === null && <p>Xem lại sau này tại <Link to="/tra-cuu-don">Tra cứu đơn hàng</Link>.</p>}
         </main>;
     }
+
+    const back = state?.back ?? (customer ? '/tai-khoan?muc=don-hang' : '/tra-cuu-don');
+    const fromLookup = back.startsWith('/tra-cuu-don');
+    const order = data?.order;
+    const discount = Number(order?.tien_giam_gia);
+    const shippingDiscount = Number(order?.tien_giam_van_chuyen);
     return <main>
         <ShopHeading title={success ? 'Xác nhận đặt hàng' : 'Theo dõi đơn hàng'} />
-        <div className="dt-shell dt-shop-body">
-            <ErrorMessage message={error} />
-            {!data && !error && <p role="status">Đang tải đơn hàng…</p>}
-            {data && <section className="dt-shop-card dt-shop-form dt-shop-narrow">
-                <h2>#{data.order.ma_don_hang}</h2>
-                <p role="status">{statusLabels[data.order.trang_thai]}</p>
-                {data.items.map(item => <p className="dt-order-line" key={item.id}><span>{item.ten_san_pham} · {item.ten_bien_the} × {item.so_luong}</span><strong>{formatPrice(item.thanh_tien)}</strong></p>)}
-                <p className="dt-order-line"><span>Phí vận chuyển</span><strong>{formatPrice(data.order.phi_van_chuyen)}</strong></p>
-                <p className="dt-order-line"><strong>Tổng cộng</strong><strong className="dt-money">{formatPrice(data.order.tong_tien)}</strong></p>
-                {data.history.length > 0 && <section className="dt-account-history">
-                    <h2>Lịch sử đơn hàng</h2>
-                    <ol>{data.history.map(entry => <li key={entry.id}><strong>{statusLabels[entry.trang_thai]}</strong><time dateTime={entry.ngay_tao.slice(0, 10)}>{entry.ngay_tao.slice(0, 10).split('-').reverse().join('/')}</time></li>)}</ol>
+        <div className="dt-shell dt-shop-body dt-order-detail">
+            <div className="dt-shop-narrow">
+                <p><Link className="dt-order-back" to={back}><Icon name="arrowLeft" /> {fromLookup ? 'Tra cứu đơn hàng' : 'Đơn hàng của tôi'}</Link></p>
+                <ErrorMessage message={error} />
+                {!data && !error && <p role="status">Đang tải đơn hàng…</p>}
+                {missing && !data && <div className="dt-shop-card dt-shop-form">
+                    <p>{customer
+                        ? 'Kiểm tra lại mã đơn. Đơn đặt không đăng nhập cần xác minh OTP ở trang tra cứu.'
+                        : 'Phiên xem đơn có thể đã hết hạn. Xác minh lại OTP để xem đơn này.'}</p>
+                    <Link className="dt-button" to="/tra-cuu-don">Tra cứu đơn hàng</Link>
+                </div>}
+                {data && <section className="dt-shop-card dt-shop-form">
+                    <div className="dt-order-detail__heading">
+                        <h2>#{order.ma_don_hang}</h2>
+                        <p role="status"><span className="dt-account-order-state">{statusLabels[order.trang_thai]}</span></p>
+                    </div>
+                    <dl className="dt-order-meta">
+                        <div><dt>Ngày đặt</dt><dd>{formatDate(order.ngay_tao)}</dd></div>
+                        <div><dt>Hình thức</dt><dd>{methodLabels[order.phuong_thuc_thanh_toan]}</dd></div>
+                        <div><dt>Thanh toán</dt><dd>{paymentLabels[order.trang_thai_thanh_toan]}</dd></div>
+                    </dl>
+                    {data.items.map(item => <p className="dt-order-line" key={item.id}><span>{item.ten_san_pham} · {item.ten_bien_the} × {item.so_luong}</span><strong>{formatPrice(item.thanh_tien)}</strong></p>)}
+                    {discount > 0 && <>
+                        <p className="dt-order-line"><span>Tạm tính</span><strong>{formatPrice(order.tien_hang)}</strong></p>
+                        <p className="dt-order-line"><span>Giảm giá{order.ma_khuyen_mai && ` (${order.ma_khuyen_mai})`}</span><strong>−{formatPrice(discount)}</strong></p>
+                    </>}
+                    {/* The stored fee already has the shipping discount taken off. */}
+                    <p className="dt-order-line">
+                        <span>Phí vận chuyển{shippingDiscount > 0 && <small>Đã giảm {formatPrice(shippingDiscount)} với mã {order.ma_khuyen_mai_van_chuyen}</small>}</span>
+                        <strong>{formatPrice(order.phi_van_chuyen)}</strong>
+                    </p>
+                    <p className="dt-order-line"><strong>Tổng cộng</strong><strong className="dt-money">{formatPrice(order.tong_tien)}</strong></p>
+                    {data.history.length > 0 && <section className="dt-account-history">
+                        <h2>Lịch sử đơn hàng</h2>
+                        <ol>{data.history.map(entry => <li key={entry.id}><strong>{statusLabels[entry.trang_thai]}</strong><time dateTime={entry.ngay_tao?.slice(0, 10)}>{formatDate(entry.ngay_tao)}</time></li>)}</ol>
+                    </section>}
+                    <ErrorMessage message={actionError} />
+                    {message && <p className="dt-otp" role="status">{message}</p>}
+                    {order.can_cancel && <CancelOrder code={code}
+                        onCancelled={result => { setData(result); setActionError(''); setMessage('Đơn hàng đã được hủy.'); }}
+                        onStale={text => { setActionError(text); setVersion(version + 1); }} />}
                 </section>}
-            </section>}
+            </div>
         </div>
     </main>;
 }
