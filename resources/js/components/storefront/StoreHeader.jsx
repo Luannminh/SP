@@ -13,7 +13,7 @@ function scrollToTop(event) {
     if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) window.scrollTo(0, 0);
 }
 
-export default function StoreHeader({ cartCount, categories, category, isCatalog, isHome, onHome, onAccount }) {
+export default function StoreHeader({ cartCount, categories, category, isCatalog, isHome, isLookup, onHome, onAccount }) {
     const categoryToggle = useRef(null);
 
     useEffect(() => {
@@ -62,9 +62,13 @@ export default function StoreHeader({ cartCount, categories, category, isCatalog
                         </ul>
                     </div>
                     <a href={isHome ? '#khuyen-mai' : '/#khuyen-mai'}>Khuyến mãi</a>
+                    <Link className="dt-nav__lookup" to="/tra-cuu-don" onClick={scrollToTop} aria-current={isLookup ? 'page' : undefined}>Tra cứu đơn</Link>
                     <a href="#lien-he">Liên hệ</a>
                 </nav>
                 <div className="dt-header__actions">
+                    <Link className="dt-header__lookup" to="/tra-cuu-don" onClick={scrollToTop} aria-label="Tra cứu đơn hàng" aria-current={isLookup ? 'page' : undefined}>
+                        <Icon name="boxSeam" />
+                    </Link>
                     <button type="button" aria-label="Tài khoản" onClick={onAccount}>
                         <Icon name="person" />
                     </button>

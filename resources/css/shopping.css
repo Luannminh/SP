@@ -90,6 +90,46 @@
 .dt-success-check { display: grid; place-items: center; color: white; background: #2f7a4e; border: 5px solid #dcead5; margin-bottom: 9px; border-radius: 50%; width: 63px; height: 63px; font-size: 31px; }
 .dt-order-success a { width: min(100%, 290px); }
 .dt-order-success a:first-of-type { margin-top: 10px; }
+/* Guest order lookup and order detail. Controls stay at least 44px tall with 14px text for phones. */
+.dt-lookup :is(.dt-button, .dt-outline-button, .dt-text-button),
+.dt-order-detail :is(.dt-button, .dt-outline-button, .dt-text-button) { min-height: 44px; font-size: 14px; }
+.dt-shop-form .dt-lookup-method { display: flex; gap: 4px; margin: 0 0 14px; padding: 4px; border: 1px solid var(--dt-line); border-radius: 8px; }
+.dt-lookup-method label { position: relative; flex: 1; }
+.dt-lookup-method input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.dt-lookup-method span { display: flex; min-height: 44px; align-items: center; justify-content: center; padding: 4px 8px; border-radius: 6px; text-align: center; }
+.dt-lookup-method input:checked + span { background: var(--dt-red); color: #fff; font-weight: 700; }
+.dt-lookup-method input:focus-visible + span { outline: 2px solid #a46222; outline-offset: 2px; }
+.dt-shop-field textarea { width: 100%; min-width: 0; padding: 9px 11px; border: 1px solid var(--dt-line); border-radius: 6px; background: #fffdf6; color: inherit; font: inherit; font-weight: 400; resize: vertical; }
+.dt-shop-field [aria-invalid="true"] { border-color: #9a1522; }
+.dt-field-error { margin: -6px 0 12px; color: #9a1522; font-size: 14px; }
+.dt-lookup-hint, .dt-lookup-account { color: var(--dt-muted); font-size: 14px; }
+.dt-lookup-account { margin: 14px 0 0; text-align: center; }
+.dt-lookup-account a { color: var(--dt-red); }
+.dt-lookup-target strong { overflow-wrap: anywhere; }
+.dt-lookup-results { width: min(100%, 760px); margin: 0 auto; }
+.dt-lookup-results h2 { font: 700 23px/1.25 Lora, Georgia, serif; }
+.dt-lookup-list { display: grid; gap: 10px; margin: 14px 0; padding: 0; list-style: none; }
+.dt-lookup-order { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 14px 16px; }
+.dt-lookup-order:hover { border-color: var(--dt-red); }
+.dt-lookup-order__code { overflow-wrap: anywhere; }
+.dt-lookup-order :is(.dt-account-order-state, .dt-outline-button) { justify-self: end; }
+.dt-lookup-order p { grid-column: 1 / -1; margin: 0; color: var(--dt-muted); font-size: 14px; }
+.dt-lookup .dt-account-order-state, .dt-order-detail .dt-account-order-state { display: inline-block; font-size: 14px; white-space: nowrap; }
+.dt-order-back { display: inline-flex; min-height: 44px; align-items: center; gap: 7px; color: var(--dt-red); font-size: 14px; font-weight: 700; text-decoration: none; }
+.dt-order-detail__heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
+.dt-order-detail__heading h2 { min-width: 0; margin: 0; font-size: clamp(16px, 4.6vw, 23px); overflow-wrap: anywhere; }
+.dt-order-detail__heading p { margin: 0; }
+.dt-order-meta { display: grid; gap: 4px; margin: 12px 0 16px; font-size: 14px; }
+.dt-order-meta div { display: flex; justify-content: space-between; gap: 12px; }
+.dt-order-meta dt { color: var(--dt-muted); font-weight: 400; }
+.dt-order-meta dd { margin: 0; text-align: right; }
+.dt-order-line small { display: block; color: var(--dt-muted); font-size: 14px; }
+.dt-order-cancel { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--dt-line); }
+@media (max-width: 480px) {
+    /* Order codes are long, so they get their own line with the status underneath. */
+    .dt-lookup-order__code, .dt-lookup-order .dt-account-order-state { grid-column: 1 / -1; }
+    .dt-lookup-order .dt-account-order-state { justify-self: start; }
+}
 @media (max-width: 650px) {
     .dt-checkout-grid, .dt-shipping-strip, .dt-account-layout { grid-template-columns: 1fr; }
     .dt-account-nav nav { display: flex; flex-wrap: wrap; }
