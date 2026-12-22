@@ -7,7 +7,7 @@ use Illuminate\Validation\ValidationException;
 
 class StoreOtp
 {
-    public function issue(Request $request, string $purpose, string $phone): array
+    public function issue(Request $request, string $purpose, ?string $phone): array
     {
         $this->ensureSimulationAvailable($request);
 

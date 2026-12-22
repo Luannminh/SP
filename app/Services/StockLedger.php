@@ -7,7 +7,7 @@ use Illuminate\Validation\ValidationException;
 
 class StockLedger
 {
-    public function change(object $variant, object $lot, int $delta, string $type, int $admin, string $reason, ?int $order = null): void
+    public function change(object $variant, object $lot, int $delta, string $type, ?int $admin, string $reason, ?int $order = null): void
     {
         $before = (int) $variant->so_luong_ton;
         $after = $before + $delta;

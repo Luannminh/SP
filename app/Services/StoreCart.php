@@ -10,6 +10,19 @@ use Illuminate\Validation\ValidationException;
 
 class StoreCart
 {
+    public function ownedOrder(Request $request, string $code, array $fields = ['id', 'ma_don_hang', 'phuong_thuc_thanh_toan']): object
+    {
+        $customer = $this->customer($request);
+        $order = DB::table('don_hang')->where('ma_don_hang', $code)->first([...$fields, 'id_khach_hang']);
+        abort_unless($order && (
+            ($customer && $order->id_khach_hang === $customer->id)
+            || ($order->id_khach_hang === null && $request->session()->has('store.orders.'.$code))
+        ), 404, 'Không tìm thấy đơn hàng.');
+        unset($order->id_khach_hang);
+
+        return $order;
+    }
+
     public function customer(Request $request): ?object
     {
         $id = $request->session()->get('store.customer_id');
@@ -69,6 +82,7 @@ class StoreCart
                 'price' => $price === null ? null : (int) round((float) $price),
                 'stock' => $stock,
                 'factor' => $factor,
+                'weight_grams' => (float) $variant?->khoi_luong_gram,
                 'subtotal' => $price === null ? 0 : $item['quantity'] * (int) round((float) $price),
             ];
         });
@@ -124,7 +138,7 @@ class StoreCart
 
         return DB::table('bien_the_san_pham as v')->join('san_pham as p', 'p.id', '=', 'v.id_san_pham')
             ->whereIn('v.id', $ids->unique()->values()->all())->orderBy('v.id')
-            ->select('v.id', 'v.ten_bien_the', 'v.ma_sku', 'v.don_vi_tinh', 'v.gia_ban_le', 'v.gia_thung', 'v.quy_cach_dong_goi', 'p.ten as name', 'p.duong_dan as slug')
+            ->select('v.id', 'v.ten_bien_the', 'v.ma_sku', 'v.don_vi_tinh', 'v.gia_ban_le', 'v.gia_thung', 'v.khoi_luong_gram', 'v.quy_cach_dong_goi', 'p.ten as name', 'p.duong_dan as slug')
             ->selectRaw('(p.dang_hoat_dong AND v.dang_hoat_dong) as available')
             ->selectRaw('LEAST(v.so_luong_ton, ('.$stock->toSql().')) as available_stock', $stock->getBindings())
             ->addSelect(['image_url' => $images])

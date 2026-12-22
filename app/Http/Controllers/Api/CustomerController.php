@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Services\DeliveryAddress;
 use App\Services\StoreCart;
 use App\Services\StoreOtp;
 use Illuminate\Http\Request;
@@ -12,6 +13,8 @@ use Illuminate\Validation\ValidationException;
 class CustomerController
 {
     public const PHONE_RULE = 'regex:/^0[0-9]{9}$/';
+
+    public function __construct(private DeliveryAddress $addresses) {}
 
     public function sendCode(Request $request, StoreOtp $otp)
     {
@@ -81,9 +84,11 @@ class CustomerController
 
         return [
             'customer' => $customer,
+            'ghn' => config('services.ghn.enabled'),
             'addresses' => DB::table('dia_chi_khach_hang')->where('id_khach_hang', $customer->id)
                 ->orderByDesc('la_mac_dinh')->orderBy('id')
-                ->get(['id', 'ten_nguoi_nhan', 'so_dien_thoai', 'dia_chi', 'la_mac_dinh']),
+                ->get(['id', 'ten_nguoi_nhan', 'so_dien_thoai', 'dia_chi', 'la_mac_dinh',
+                    'ghn_province_id', 'ghn_ward_id', 'tinh_thanh', 'phuong_xa']),
         ];
     }
 
@@ -105,33 +110,20 @@ class CustomerController
         if ($id !== null) {
             abort_unless(filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]), 404);
         }
-        $data = $request->isMethod('DELETE') ? [] : $request->validate([
-            'ten_nguoi_nhan' => 'required|string|max:255',
-            'so_dien_thoai' => ['required', self::PHONE_RULE],
-            'dia_chi' => 'required|string|max:1000',
-            'la_mac_dinh' => 'required|boolean',
-        ]);
-
-        DB::transaction(function () use ($request, $customer, $data, $id) {
-            DB::table('khach_hang')->where('id', $customer->id)->lockForUpdate()->first(['id']);
-            $addresses = DB::table('dia_chi_khach_hang')->where('id_khach_hang', $customer->id);
-            $target = (clone $addresses)->where('id', $id);
-            abort_if($id !== null && ! $target->exists(), 404, 'Không tìm thấy địa chỉ.');
-
-            if ($request->isMethod('DELETE')) {
-                $target->delete();
-
-                return;
-            }
-            if ($data['la_mac_dinh']) {
-                $addresses->update(['la_mac_dinh' => false]);
-            }
-            if ($id === null) {
-                DB::table('dia_chi_khach_hang')->insert($data + ['id_khach_hang' => $customer->id]);
-            } else {
-                $target->update($data);
-            }
-        });
+        $entry = null;
+        if (! $request->isMethod('DELETE')) {
+            $data = $request->validate($this->addresses->rules(book: true) + [
+                'ten_nguoi_nhan' => 'required|string|max:255',
+                'so_dien_thoai' => ['required', self::PHONE_RULE],
+                'la_mac_dinh' => 'required|boolean',
+            ]);
+            $entry = $this->addresses->resolve($data) + [
+                'ten_nguoi_nhan' => $data['ten_nguoi_nhan'],
+                'so_dien_thoai' => $data['so_dien_thoai'],
+                'la_mac_dinh' => $data['la_mac_dinh'],
+            ];
+        }
+        DB::transaction(fn () => $this->addresses->write($customer->id, $id, $entry));
 
         return $this->profile($request, $cart);
     }

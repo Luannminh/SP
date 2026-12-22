@@ -2,6 +2,9 @@
 
 Dự án sử dụng Laravel kết hợp React.js và Blade trong cùng một project. PostgreSQL được sử dụng để phát triển và kiểm thử trên máy local; Supabase là cơ sở dữ liệu dự kiến sử dụng khi triển khai online.
 
+
+Mặc định, cửa hàng dùng bảng phí vận chuyển có sẵn và thu tiền khi giao hàng (COD). Để tính phí theo địa chỉ và cho khách thanh toán QR, xem [tính phí vận chuyển với GHN](docs/ghn.md) và [thanh toán COD và payOS](docs/payos.md).
+
 ## 1. Công nghệ sử dụng
 
 | Thành phần | Công nghệ |
@@ -138,11 +141,60 @@ DB_SSLMODE=prefer
 
 Thay `your_password` bằng mật khẩu PostgreSQL trên máy của bạn. Nếu có `DB_URL` cũ, hãy bỏ cấu hình đó để tránh ghi đè thông tin kết nối. Không chia sẻ file `.env` hoặc đưa mật khẩu lên GitHub.
 
+### 6.1. Tính phí vận chuyển với GHN
+
+Giữ `GHN_ENABLED=false` nếu dùng bảng phí có sẵn. Để thử tính phí qua GHN, cập nhật các biến sau trong `.env` của Laravel.
+
+```dotenv
+GHN_ENABLED=true
+GHN_SANDBOX=true
+GHN_TOKEN=
+GHN_SHOP_ID=
+GHN_DEFAULT_UNIT_WEIGHT_GRAMS=0
+```
+
+- Điền token và mã cửa hàng thuộc cùng tài khoản thử nghiệm. Lấy `GHN_SHOP_ID` từ trường `_id` của cửa hàng đang hoạt động trong [danh sách shop GHN](https://developer.ghn.vn/vi/docs/shop/get-shop). Kiểm tra địa chỉ lấy hàng đã đăng ký với GHN.
+- Cập nhật `khoi_luong_gram` của từng biến thể theo khối lượng **một đơn vị bán lẻ gồm cả bao bì**. Hệ thống tự nhân với số lượng và hệ số quy đổi thùng. Giá trị dự phòng `0` chặn báo giá nếu thiếu khối lượng. Chỉ đặt số gram dương khi chấp nhận dùng ước tính chung.
+- Khi đã bật GHN, lỗi kết nối hoặc thiếu cấu hình sẽ dừng báo giá để khách thử lại. Hệ thống hiện tính phí cho một kiện và chưa tạo vận đơn. Xem [cách tìm biến thể thiếu khối lượng và giới hạn tính phí](docs/ghn.md#dữ-liệu-hàng-hóa).
+
+### 6.2. Thanh toán QR với payOS
+
+Giữ trống ba biến dưới đây nếu chỉ dùng COD. Để bật QR, đặt `GHN_ENABLED=true`, dùng đúng `APP_URL` của website và điền thông tin của **cùng một kênh thanh toán** đã liên kết tài khoản nhận tiền trên [my.payos.vn](https://my.payos.vn/).
+
+```dotenv
+PAYOS_CLIENT_ID=
+PAYOS_API_KEY=
+PAYOS_CHECKSUM_KEY=
+```
+
+> **payOS dùng dịch vụ thật kể cả trên localhost.** `GHN_SANDBOX=true` chỉ áp dụng cho GHN. Dùng PHPUnit ở mục 8 để kiểm thử giả lập mà không cần chuyển tiền.
+
+Giữ token GHN và khóa payOS ở backend, không đặt tiền tố `VITE_` hoặc ghi khóa vào Git, Postman hay log. Chạy `php artisan config:clear` sau khi sửa `.env` trên máy local.
+
 ## 7. Khởi tạo cấu trúc database
+
+**Các migration trong dự án chưa tạo đầy đủ schema cửa hàng.** Nếu vừa tạo database trống ở bước 5, hãy khôi phục schema PostgreSQL của cửa hàng trước khi chạy migration. Cần có các bảng địa chỉ, sản phẩm, giỏ hàng, đơn hàng, lịch sử, kho, khuyến mãi và enum `phuong_thuc_thanh_toan`.
+
+Kiểm tra đúng database và các migration đã chạy trước khi thay đổi dữ liệu.
 
 ```powershell
 php artisan config:clear
 php artisan db:show
+php artisan migrate:status
+```
+
+Nếu `migrate:status` báo chưa có bảng `migrations`, hãy kiểm tra schema vừa khôi phục và lịch sử migration trước khi tiếp tục.
+
+1. Trong Query Tool của pgAdmin, mở và chạy [SQL bổ sung thông tin GHN](database/sql/bo_sung_thong_tin_ghn.sql). Sổ địa chỉ và trang đặt hàng cần các cột này trên `dia_chi_khach_hang` và `don_hang` **kể cả khi tắt GHN**. Script bỏ qua các cột đã có.
+2. Xem trước [migration thanh toán](database/migrations/2026_12_17_130000_create_payments.php) nếu chưa áp dụng. Migration này bổ sung phương thức `PAYOS`, ngày thanh toán và hai bảng `thanh_toan`, `giao_dich_thanh_toan`. Sao lưu database có dữ liệu trước khi chạy vì migration này chỉ hỗ trợ nâng cấp.
+
+```powershell
+php artisan migrate --path=database/migrations/2026_12_17_130000_create_payments.php --pretend
+```
+
+Sau khi kiểm tra, chạy các migration còn thiếu, bao gồm cả thanh toán và [voucher vận chuyển](docs/vouchers.md).
+
+```powershell
 php artisan migrate
 ```
 
@@ -172,7 +224,13 @@ php artisan serve
 npm run dev
 ```
 
-Giữ cả hai terminal hoạt động và truy cập [http://127.0.0.1:8000](http://127.0.0.1:8000).
+**Terminal 3 — Đối soát tự động khi dùng payOS**
+
+```powershell
+php artisan schedule:work
+```
+
+Giữ các terminal hoạt động và truy cập [http://127.0.0.1:8000](http://127.0.0.1:8000). Dùng đúng host và port trong `APP_URL` để giữ phiên khi khách quay về từ payOS.
 
 | Dịch vụ | Địa chỉ mặc định |
 | --- | --- |
@@ -182,7 +240,14 @@ Giữ cả hai terminal hoạt động và truy cập [http://127.0.0.1:8000](ht
 
 React được tích hợp vào Blade nên truy cập website qua Laravel (port 8000), không truy cập trực tiếp port Vite. Nếu terminal thông báo port khác, sử dụng địa chỉ thực tế được in ra.
 
-### Kiểm tra API
+### 8.1. Webhook và đối soát payOS
+
+- Trên kênh payOS, đặt Webhook URL là `https://<ten-mien>/api/payments/webhook`. Cho phép POST JSON trực tiếp, giữ nguyên nội dung và chữ ký, tránh chuyển hướng hoặc yêu cầu đăng nhập. Kiểm tra payOS nhận HTTP 2xx khi gửi mẫu có chữ ký hợp lệ.
+- Khi thử trên localhost, giữ `APP_URL` local. Nếu dùng tunnel HTTPS, chỉ mở đường dẫn webhook trên môi trường cô lập, đặt `APP_DEBUG=false` và tắt tính năng ghi lại nội dung yêu cầu. Xem [hướng dẫn ngrok và đăng ký webhook](docs/payos.md#2-url-và-webhook).
+- Cả `returnUrl` và `cancelUrl` đều mở `{APP_URL}/thanh-toan/{ma_don_hang}`. Trang kết quả hỏi lại backend mỗi 4 giây trong khoảng 60 giây. Backend xác nhận thanh toán sau khi xác minh giao dịch đúng liên kết, đúng tổng tiền và còn hiệu lực.
+- Scheduler chạy `php artisan payos:sync` mỗi phút, tối đa 50 lần thanh toán mỗi lượt. Để kiểm tra riêng một lần, dùng `php artisan payos:sync <ma_thanh_toan>` với mã số thanh toán. Kiểm tra đúng môi trường vì lệnh có thể gửi yêu cầu tạo liên kết hoặc đóng liên kết hết hạn.
+
+### 8.2. Kiểm tra API và luồng đặt hàng
 
 ```powershell
 php artisan route:list --path=api
@@ -190,52 +255,30 @@ php artisan route:list --path=api
 
 Nếu route kiểm tra `/api/health` đã được triển khai, truy cập `http://127.0.0.1:8000/api/health` hoặc gửi GET request bằng Postman. Kết quả dự kiến là JSON thông báo API đang hoạt động.
 
-### API quản trị
+Các đường dẫn trong bảng dùng tiền tố `/api/cua-hang`. Khi thử bằng Postman, giữ cookie của phiên có giỏ hàng và gửi giá trị cookie `XSRF-TOKEN` đã giải mã URL qua header `X-XSRF-TOKEN` khi POST.
 
-Sau khi nhập schema nghiệp vụ, chạy [script giới hạn vai trò ADMIN](database/sql/chi_cho_phep_vai_tro_admin.sql) một lần trên PostgreSQL. Script giữ các bản ghi quản trị cũ để bảo toàn liên kết với lịch sử đơn hàng, kho và hóa đơn. Tài khoản thuộc vai trò cũ được chuyển sang `ADMIN` ở trạng thái tắt.
+| Bước | API và kết quả cần kiểm tra |
+| --- | --- |
+| Chọn địa chỉ | Khi bật GHN, gọi `GET /dat-hang/khu-vuc` để lấy tỉnh/thành, thêm `?province_id=...` để lấy phường/xã. Chọn lại khu vực cho địa chỉ cũ thiếu mã. |
+| Báo giá | Gửi `POST /dat-hang/bao-gia` với `items`, `address` và `province_id`, `ward_id` nếu bật GHN. Khi tắt GHN, dùng `tinh_thanh`, `phuong_xa` thay cho hai mã. Kiểm tra `payos` và phí vận chuyển trong phản hồi. |
+| Đặt hàng | Khách vãng lai yêu cầu OTP qua `POST /dat-hang/otp`. Gửi cùng địa chỉ và mục hàng đến `POST /dat-hang`. Khi bật GHN, dùng `shipping=standard` và `expected_total = discounted_subtotal + shipping.standard`. Chọn `payment=COD` hoặc `payment=PAYOS` nếu khả dụng và tổng tiền lớn hơn 0. |
+| Tra cứu | HTTP 201 từ `POST /dat-hang` chỉ xác nhận đơn đã lưu. Nếu mất phản hồi, giữ nguyên `request_id` (UUID) và gọi `POST /dat-hang/tra-cuu` trong cùng phiên. Dùng `order.ma_don_hang` làm `{code}` để gọi `GET /thanh-toan/{code}` kiểm tra thanh toán QR. |
 
-Để tạo tài khoản quản trị, chạy lệnh sau trong terminal của môi trường cần tạo tài khoản. Laravel sử dụng kết nối database đang cấu hình cho môi trường đó.
+Trang đặt hàng tự chọn địa chỉ mặc định nếu có. Khách đã đăng nhập có thể gửi `save_address=true` để lưu địa chỉ mới khi đặt đơn thành công và thêm `make_default=true` để đặt làm mặc định. Sửa sổ địa chỉ sau đó không thay đổi địa chỉ trên đơn đã đặt.
+
+Khi bật GHN, `shipping=[]` nghĩa là chưa có báo giá. Phí `shipping.standard` bằng 0 nếu tiền hàng trước giảm từ 1.000.000 đồng. Nếu tổng thay đổi, lấy báo giá mới và để khách xác nhận lại.
+
+Liên kết payOS có hiệu lực 15 phút. Hủy liên kết hoặc hết hạn vẫn giữ đơn. Gửi `POST /thanh-toan/{code}/huy` hoặc `POST /thanh-toan/{code}/thu-lai` với `id` của lần thanh toán hiện tại. Nếu tiền đến trễ, thiếu hoặc thừa, kiểm tra lịch sử trong trang quản trị trước khi xử lý. Hệ thống không tự hoàn tiền. Với COD, quản trị viên xác nhận thu tiền riêng sau khi giao hàng.
+
+Xem [cách lưu địa chỉ và mẫu báo giá GHN](docs/ghn.md#địa-chỉ-giao-hàng) và [mẫu yêu cầu đặt hàng, kiểm tra webhook trong Postman](docs/payos.md#3-api-và-postman).
+
+### 8.3. Kiểm thử giả lập
+
+Bật `pdo_sqlite` trong PHP để chạy các bài kiểm thử thanh toán dùng SQLite trong bộ nhớ. Chạy hai nhóm kiểm thử với HTTP giả lập từ thư mục gốc.
 
 ```powershell
-php artisan admin:create
+php vendor/bin/phpunit --filter "GhnShippingTest|PaymentTest"
 ```
-
-Lệnh hỏi tên đăng nhập, họ tên, mật khẩu và xác nhận mật khẩu. Terminal ẩn hai lần nhập mật khẩu. Laravel lưu bản băm mật khẩu trong `quan_tri_vien` và yêu cầu tên đăng nhập mới.
-
-Gửi JSON `{"username":"<tên đăng nhập>","password":"<mật khẩu>"}` đến `POST /api/admin/login`. API trả `token`, `expires_at` và `admin`. Token có thời hạn 8 giờ. Gửi `Authorization: Bearer <token>` và `Accept: application/json` trong các yêu cầu tiếp theo. `GET /api/admin/me` trả hồ sơ quản trị. `POST /api/admin/logout` thu hồi token đang dùng.
-
-| Tài nguyên | Đường dẫn | Trường bắt buộc khi tạo | Lọc danh sách theo |
-| --- | --- | --- | --- |
-| Danh mục | `/api/admin/danh-muc` | `ten`, `duong_dan` | `id_danh_muc_cha` |
-| Sản phẩm | `/api/admin/san-pham` | `id_danh_muc`, `ten`, `duong_dan` | `id_danh_muc` |
-| Biến thể | `/api/admin/bien-the` | `id_san_pham`, `ma_sku`, `ten_bien_the`, `don_vi_tinh`, `gia_ban_le` | `id_san_pham` |
-| Ảnh sản phẩm | `/api/admin/hinh-anh` | `id_san_pham`, `url_hinh_anh` | `id_san_pham` |
-
-Mỗi tài nguyên hỗ trợ `GET` danh sách, `POST` tạo, `GET /{id}` xem chi tiết, `PATCH /{id}` hoặc `PUT /{id}` cập nhật các trường gửi lên, và `DELETE /{id}`. Danh sách mặc định 25 dòng mỗi trang và hỗ trợ `page`, `per_page` đến 100. API dùng tên cột tiếng Việt trong bảng nghiệp vụ cho dữ liệu CRUD.
-
-`DELETE` tắt danh mục, sản phẩm hoặc biến thể để giữ liên kết lịch sử. Dùng `PATCH` với `dang_hoat_dong: true` để bật lại. Với ảnh, API quản lý URL và bản ghi ảnh. Đặt `la_anh_chinh: true` sẽ thay ảnh chính hiện tại của sản phẩm. Truyền `id_san_pham` khi tạo ảnh hoặc biến thể. Tồn kho `so_luong_ton` được trả về khi đọc biến thể và do luồng nghiệp vụ kho cập nhật.
-
-### Quản trị kho, đơn hàng và hóa đơn
-
-| Màn hình | Chức năng |
-| --- | --- |
-| `/admin/lo-hang` | Nhập lô, sửa thông tin, xem hạn dùng, điều chỉnh tồn có lý do và xem lịch sử kho. |
-| `/admin/don-hang` | Tìm và lọc đơn, xem chi tiết và nhật ký, cập nhật trạng thái, xác nhận thu COD. |
-| `/admin/hoa-don` | Tạo nháp từ đơn hàng, chỉnh thông tin, phát hành nội bộ và hủy có lý do. |
-
-Khi hủy đơn chưa thanh toán và chưa chuyển sang giao hàng, hệ thống hoàn số lượng vào đúng các lô đã xuất cho đơn. Các bước cập nhật trạng thái, hoàn tồn và ghi lịch sử chạy trong cùng giao dịch PostgreSQL.
-
-Hóa đơn nội bộ dùng số tiền đã ghi trên đơn. Quản trị viên phát hành sau khi đơn đã giao và đã thanh toán. Việc phát hành chỉ thay đổi bản ghi nội bộ trong hệ thống.
-
-### Kiểm thử giao diện quản trị và đặt hàng
-
-- Mở `/admin/dang-nhap` để dùng tài khoản quản trị đã được tạo. Màn hình quản lý kết nối với các API admin ở trên. Nút **Ẩn / Hiện lại** cập nhật trạng thái hiển thị của sản phẩm.
-- Trang sản phẩm và chi tiết có thể đưa sản phẩm vào `/gio-hang`. Chọn các dòng cần mua rồi chuyển sang `/dat-hang`. Trang đặt hàng yêu cầu địa chỉ trước, sau đó mới hiện các trường liên hệ và phương thức giao hàng.
-- Trong môi trường `APP_ENV=local` khi truy cập bằng localhost, màn hình sẽ hiển thị mã OTP thử nghiệm. Mã có hiệu lực 5 phút, tối đa 5 lần nhập sai. Mã kiểm tra được lưu trong phiên Laravel dưới dạng bản băm. Môi trường triển khai cần dịch vụ SMS trước khi bật xác minh khách hàng.
-- Đơn dưới 1.000.000 ₫ có giao tiêu chuẩn 20.000 ₫ và siêu nhanh 30.000 ₫. Đơn từ 1.000.000 ₫ được miễn phí giao tiêu chuẩn. Đơn COD được tạo ở trạng thái chờ xác nhận và cập nhật tồn kho theo lô còn hạn trong cùng giao dịch.
-- Khách vãng lai xem đơn qua đường dẫn trên trang xác nhận trong cùng phiên. Đăng nhập bằng số điện thoại ở `/dang-nhap` để quản lý hồ sơ, địa chỉ và đơn hàng theo tài khoản. Các API khách hàng dùng tiền tố `/api/cua-hang` và xác thực bằng cookie phiên Laravel cùng CSRF.
-
-Khi cập nhật ảnh đại diện, chạy `./scripts/New-CatalogPreviews.ps1` bằng PowerShell 7 trên Windows trong lúc Laravel đang chạy. Script đọc các đường dẫn ảnh từ API và tạo bản JPEG nhẹ trong `public/image/catalog-previews`. Các ảnh gốc tiếp tục được dùng ở trang chi tiết.
 
 ## 9. Cấu trúc thư mục
 
@@ -285,6 +328,11 @@ my-project/
 | `Vite manifest not found` | Chạy `npm run dev` hoặc `npm run build`. |
 | API trả về 404 | Kiểm tra URL và `php artisan route:list --path=api`. |
 | API trả về 500 | Kiểm tra `storage/logs/laravel.log` (hoặc log đang được cấu hình). |
+| GHN trả 503 khi tải khu vực | [Kiểm tra kết nối HTTPS từ PHP](docs/ghn.md#kiểm-tra-kết-nối). Nếu gặp `cURL error 60`, cập nhật `cacert.pem`, đặt `curl.cainfo` và `openssl.cafile` trong đúng `php.ini`, rồi khởi động lại PHP. Giữ bật xác minh TLS. |
+| GHN trả 401 hoặc `SHOP_INFO_ERROR` | Với 401, kiểm tra token, mã shop và môi trường. Với `SHOP_INFO_ERROR`, cập nhật địa chỉ lấy hàng trên GHN. |
+| Không chọn được payOS | Kiểm tra `GHN_ENABLED=true`, ba biến payOS, `APP_URL` và cache cấu hình. Đơn 0 đồng dùng COD. |
+| Webhook trả 400 hoặc thanh toán vẫn đang chờ | Kiểm tra kênh payOS, chữ ký, JSON gốc, URL webhook và scheduler. Nếu đã chuyển tiền, [đối soát đơn hiện tại](docs/payos.md#4-luồng-xử-lý-và-đối-soát) trước khi thao tác tiếp. |
+| Đặt hàng báo 419, 409 hoặc 422 | Với 419, kiểm tra cookie và CSRF. Với 409 hoặc 422, đọc lại trạng thái thanh toán, kiểm tra giỏ hàng, tồn kho, voucher và báo giá mới nhất. |
 | Thay đổi `.env` không có hiệu lực | Chạy `php artisan config:clear`. |
 
 ### Xử lý lỗi ERESOLVE khi cài React Plugin
@@ -311,7 +359,7 @@ Không dùng `--force` hoặc `--legacy-peer-deps` để bỏ qua xung đột. N
 - Đồng bộ mã nguồn từ branch đang làm việc.
 - Chạy `composer install` và/hoặc `npm ci` khi nhóm thay đổi các file lock.
 - Chạy `php artisan migrate` khi có migration mới.
-- Khởi chạy `php artisan serve` và `npm run dev` ở hai terminal.
+- Khởi chạy `php artisan serve` và `npm run dev` ở hai terminal. Khi dùng payOS, chạy thêm `php artisan schedule:work` ở terminal thứ ba.
 
 Không commit `.env`, `vendor/`, `node_modules/` hoặc thông tin bảo mật. Nên commit `.env.example`, `composer.lock` và `package-lock.json` để đồng bộ môi trường giữa các thành viên.
 
@@ -343,6 +391,12 @@ php artisan config:cache
 ```
 
 Thiết lập `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` và `APP_KEY` an toàn. Kiểm tra quyền database, RLS/Data API của Supabase và xác thực/phân quyền các API Laravel trước khi công khai ứng dụng. Supabase chỉ cung cấp database; ứng dụng Laravel cần hosting hỗ trợ PHP, với document root trỏ đến `public/`. Không dùng Artisan development server hoặc Vite dev server cho production.
+
+### 12.1. Trước khi mở đặt hàng cho khách
+
+- Khi dùng GHN thật, đặt `GHN_SANDBOX=false`, thay token và mã shop bằng thông tin production rồi kiểm tra lại phí giao hàng.
+- Với payOS, dùng `APP_URL` HTTPS, đặt `SESSION_SECURE_COOKIE=true`, xác nhận lại webhook và cấu hình cron chạy `php artisan schedule:run` mỗi phút từ thư mục dự án. Khi dùng nhiều máy chủ, dùng chung cache và session có hỗ trợ khóa.
+- `StoreOtp` hiện chỉ mô phỏng OTP trên máy local. Tích hợp dịch vụ OTP thật và kiểm tra các cảnh báo từ `composer audit` trước khi triển khai công khai. Xem [hướng dẫn kiểm thử và triển khai payOS](docs/payos.md#5-kiểm-thử-và-triển-khai).
 
 ## 13. Tài liệu tham khảo
 
