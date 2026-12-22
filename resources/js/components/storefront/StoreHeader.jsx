@@ -2,8 +2,16 @@ import { useEffect, useRef } from 'react';
 import { Dropdown } from 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import { Link } from 'react-router-dom';
 import Icon from '../Icon';
+import publishHeight from '../publishHeight';
 import StoreBrand from './StoreBrand';
 import { catalogUrl } from '../../storefront/catalog';
+
+const headerRef = publishHeight('--dt-header-height');
+// Switching category keeps the same path, so go back to the top explicitly.
+function scrollToTop(event) {
+    // Leave this page alone when the link opens in a new tab or window.
+    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) window.scrollTo(0, 0);
+}
 
 export default function StoreHeader({ cartCount, categories, category, isCatalog, isHome, onHome, onAccount }) {
     const categoryToggle = useRef(null);
@@ -19,7 +27,7 @@ export default function StoreHeader({ cartCount, categories, category, isCatalog
     }, []);
 
     return (
-        <header className="dt-header">
+        <header className="dt-header" ref={headerRef}>
             <div className="dt-shell dt-header__inner">
                 <StoreBrand onHome={onHome} />
                 <nav className="dt-nav" aria-label="Điều hướng chính">
@@ -45,10 +53,10 @@ export default function StoreHeader({ cartCount, categories, category, isCatalog
                             Danh mục
                         </button>
                         <ul id="dt-nav-categories" className="dropdown-menu">
-                            <li><Link className="dropdown-item" to={catalogUrl()} aria-current={isCatalog && !category ? 'page' : undefined}>Tất cả sản phẩm</Link></li>
+                            <li><Link className="dropdown-item" to={catalogUrl()} onClick={scrollToTop} aria-current={isCatalog && !category ? 'page' : undefined}>Tất cả sản phẩm</Link></li>
                             {categories.map(item => (
                                 <li key={item.slug}>
-                                    <Link className="dropdown-item" to={catalogUrl(item.slug)} aria-current={isCatalog && category === item.slug ? 'page' : undefined}>{item.name}</Link>
+                                    <Link className="dropdown-item" to={catalogUrl(item.slug)} onClick={scrollToTop} aria-current={isCatalog && category === item.slug ? 'page' : undefined}>{item.name}</Link>
                                 </li>
                             ))}
                         </ul>

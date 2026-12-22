@@ -115,6 +115,8 @@ export default function Storefront() {
     function goHome(event) {
         event?.preventDefault();
         navigate('/');
+        // The path does not change on the home page, so scroll back up here.
+        if (screen === '/') window.scrollTo(0, 0);
     }
 
     function openCatalog(nextCategory = '', nextQuery = '') {
