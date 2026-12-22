@@ -8,7 +8,7 @@ import { ErrorMessage, ShopHeading } from './ShoppingPages';
 const methods = {
     phone: {
         label: 'Số điện thoại', field: 'Số điện thoại đặt hàng', type: 'tel', autoComplete: 'tel',
-        placeholder: 'Ví dụ: 0901234567', hint: 'Xem các đơn đã đặt bằng số này mà không đăng nhập.',
+        placeholder: 'Ví dụ: 0901234567',
     },
     code: {
         label: 'Mã đơn hàng', field: 'Mã đơn hàng', type: 'text', autoComplete: 'off',
@@ -176,7 +176,7 @@ export default function OrderLookupPage({ customer }) {
     }
 
     return <main className="dt-lookup">
-        <ShopHeading title="Tra cứu đơn hàng">Theo dõi đơn đã đặt mà không cần đăng nhập</ShopHeading>
+        <ShopHeading title="Tra cứu đơn hàng" />
         <div className="dt-shell dt-shop-body">
             {step === 'loading' && <p className="text-center" role="status">Đang tải…</p>}
 
@@ -193,11 +193,11 @@ export default function OrderLookupPage({ customer }) {
                     <span>{methods[method].field}</span>
                     <input key={method} name="target" type={methods[method].type} autoComplete={methods[method].autoComplete}
                         placeholder={methods[method].placeholder} autoCapitalize="off" spellCheck={false} value={values[method]}
-                        aria-invalid={fieldError ? true : undefined} aria-describedby={fieldError ? 'dt-lookup-error' : 'dt-lookup-hint'}
+                        aria-invalid={fieldError ? true : undefined} aria-describedby={fieldError ? 'dt-lookup-error' : (methods[method].hint ? 'dt-lookup-hint' : undefined)}
                         onChange={event => { setValues({ ...values, [method]: event.target.value }); setFieldError(''); }} />
                 </label>
                 {fieldError && <p className="dt-field-error" id="dt-lookup-error" role="alert">{fieldError}</p>}
-                <p className="dt-lookup-hint" id="dt-lookup-hint">{methods[method].hint}</p>
+                {methods[method].hint && <p className="dt-lookup-hint" id="dt-lookup-hint">{methods[method].hint}</p>}
                 <ErrorMessage message={error} />
                 <button type="submit" className="dt-button" disabled={busy || wait > 0}>
                     {busy ? 'Đang gửi…' : wait > 0 ? `Lấy mã OTP sau ${wait}s` : 'Lấy mã OTP'}
