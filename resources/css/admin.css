@@ -87,10 +87,19 @@
 .adm-summary dt { color: #653d2c; }
 .adm-summary dd { margin: 3px 0 0; overflow-wrap: anywhere; }
 .adm-actions a { text-decoration: none; }
+/* Pinned top bar and menu (Admin.jsx sets their heights). Focused fields stop below them. */
+:root:has(.adm-shell) { scroll-padding-top: var(--adm-top-height, 0px); }
+.adm-top { position: sticky; top: 0; z-index: 1020; }
+.adm-top :is(a, button) { scroll-margin-block: calc(-1 * var(--adm-top-height, 0px)) var(--adm-top-height, 0px); }
+.adm-sidebar { position: sticky; top: var(--adm-top-height, 0px); align-self: start; height: calc(100dvh - var(--adm-top-height, 0px)); overflow-y: auto; }
 @media (max-width: 690px) {
-    .adm-shell { grid-template: auto auto 1fr / minmax(0, 1fr); }
-    .adm-sidebar { display: flex; gap: 3px; flex-wrap: wrap; padding: 7px; }
-    .adm-sidebar a { font-size: 12px; padding: 8px; margin: 0; }
+    .adm-shell { display: block; }
+    /* On phones only the menu stays pinned, so it does not cover too much of the screen. */
+    :root:has(.adm-shell) { scroll-padding-top: var(--adm-nav-height, 0px); }
+    .adm-top { position: static; }
+    .adm-top :is(a, button) { scroll-margin-block: 0; }
+    .adm-sidebar { display: flex; gap: 3px; flex-wrap: wrap; padding: 7px; top: 0; z-index: 1020; height: auto; }
+    .adm-sidebar a { font-size: 12px; padding: 8px; margin: 0; scroll-margin-block: calc(-1 * var(--adm-nav-height, 0px)) var(--adm-nav-height, 0px); }
     .adm-top strong { font-size: 18px; }
 }
 @media (max-width: 480px) { .adm-field-grid { grid-template-columns: 1fr; } }
