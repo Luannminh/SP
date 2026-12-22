@@ -11,6 +11,7 @@ Route::view('/', 'app');
 Route::view('/san-pham', 'app');
 Route::view('/gio-hang', 'app');
 Route::view('/dat-hang', 'app');
+Route::view('/tra-cuu-don', 'app');
 Route::view('/thanh-toan/{code}', 'app')->where('code', 'DH[A-F0-9]{24}');
 Route::view('/dang-nhap', 'app');
 Route::view('/tai-khoan', 'app');

@@ -115,10 +115,10 @@
     white-space: nowrap;
 }
 
-.dt-nav__home[aria-current="page"],
+.dt-nav :is(.dt-nav__home, .dt-nav__lookup)[aria-current="page"],
 .dt-nav__categories:has([aria-current="page"]) > button { font-weight: 700; }
 
-.dt-nav__home[aria-current="page"]::after {
+.dt-nav :is(.dt-nav__home, .dt-nav__lookup)[aria-current="page"]::after {
     position: absolute;
     inset: auto 0 2px;
     height: 1px;
@@ -185,6 +185,14 @@
 .dt-header__actions .dt-icon,
 .dt-product__cart .dt-icon,
 .dt-detail__cart .dt-icon { font-size: 18px; }
+
+.dt-header__actions .dt-header__lookup { display: none; width: 33px; height: 34px; }
+
+/* Five links no longer fit on one row below 480px at 14-16px text, so the order lookup becomes an icon there. */
+@media (max-width: 479.98px) {
+    .dt-nav .dt-nav__lookup { display: none; }
+    .dt-header__actions .dt-header__lookup { display: grid; }
+}
 
 .dt-search {
     grid-column: 1 / -1;
@@ -867,7 +875,8 @@
 .dt-footer h2 { margin: 0 0 8px; color: #ffebc7; font-family: var(--dt-font-heading); font-size: clamp(1.0625rem, 1.25vw, 1.1875rem); font-weight: 700; line-height: var(--dt-leading-subheading); }
 .dt-footer ul { margin: 0; padding: 0; list-style: none; }
 .dt-footer li { margin-bottom: 6px; font-size: clamp(0.875rem, 1vw, 0.9375rem); line-height: 1.5; }
-.dt-footer li button:hover { text-decoration: underline; }
+.dt-footer li a { color: inherit; text-decoration: none; }
+.dt-footer li :is(a, button):hover { text-decoration: underline; }
 .dt-footer__social { display: flex; gap: 8px; margin: 0 0 10px; }
 
 .dt-footer .dt-footer__social button {
