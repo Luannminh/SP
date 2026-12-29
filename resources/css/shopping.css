@@ -58,6 +58,27 @@
 .dt-cart-total p { font-weight: 700; }
 .dt-cart-total .dt-button { display: flex; width: 100%; justify-content: center; }
 .dt-money { color: var(--dt-red); }
+/* Mobile cart: one stacked card per item instead of a horizontally
+   scrolling table, so the product stays visible while the quantity is
+   adjusted or the item is removed. The table above is hidden below
+   768px, where its 650px minimum width no longer fits the shell. */
+.dt-cart-list { display: none; }
+@media (max-width: 767.98px) {
+    .dt-shop-table { display: none; }
+    .dt-cart-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .dt-cart-item { padding: 14px; }
+    .dt-cart-item__main { display: flex; align-items: center; gap: 11px; }
+    .dt-cart-item__main input[type="checkbox"] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--dt-red); }
+    .dt-cart-item__main img { flex: none; width: 60px; height: 60px; object-fit: cover; border-radius: 6px; background: #efdfbf; }
+    .dt-cart-item__main > div { min-width: 0; overflow-wrap: anywhere; }
+    .dt-cart-item__main small { display: block; margin-top: 3px; }
+    .dt-cart-item__foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--dt-line); }
+    .dt-cart-item__amount { margin-left: auto; text-align: right; }
+    .dt-cart-item__amount small { display: block; color: var(--dt-muted); }
+    .dt-cart-item__amount strong { font-size: 1.0625rem; }
+    .dt-cart-item .dt-outline-button { min-height: 44px; }
+    .dt-stepper button, .dt-stepper output { min-width: 38px; height: 38px; }
+}
 .dt-checkout-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: clamp(12px, 3vw, 28px); align-items: start; }
 .dt-shop-form { padding: clamp(15px, 3vw, 24px); }
 .dt-shop-form h2 { margin: 0 0 15px; font: 700 23px/1.25 Lora, Georgia, serif; }

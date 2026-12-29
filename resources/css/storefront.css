@@ -10,6 +10,9 @@
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    /* The header is fixed, so reserve its height at the top of the page
+       (StoreHeader publishes it into --dt-header-height). */
+    padding-top: var(--dt-header-height, 0px);
     background: var(--dt-cream);
     color: var(--dt-ink);
     font-family: var(--dt-font-body);
@@ -23,8 +26,12 @@
 }
 
 .dt-header {
-    position: sticky;
+    /* Fixed (not sticky) so the header stays pinned to the top of the
+       viewport on every page, even while the page pans horizontally. */
+    position: fixed;
     top: 0;
+    right: 0;
+    left: 0;
     z-index: 1020;
     background: #86141d;
     color: #ffebca;

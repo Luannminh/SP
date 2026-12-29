@@ -37,6 +37,33 @@ export function CartPage({ cart, cartError, changeCart }) {
         }
     }
 
+    // Shared by the desktop table and the mobile card list (only one is
+    // visible at a time, toggled by CSS), so both stay in sync.
+    function productInfo(item) {
+        return <>
+            <input type="checkbox" aria-label={`Chọn ${item.name} ${item.variant}`} checked={selectedKeys.has(item.key)} disabled={item.quantity > item.stock || pending}
+                onChange={event => setSelection(current => ({ ...current, [item.key]: event.target.checked }))} />
+            {item.image_url && <img src={item.image_url} alt="" />}
+            <div>
+                {item.slug ? <Link to={productUrl(item.slug)}><strong>{item.name}</strong></Link> : <strong>Sản phẩm không còn bán</strong>}
+                <small>{item.variant} · {item.label}</small>
+                {item.quantity > item.stock && <small className="dt-shop-error">Tồn kho hiện còn {item.stock}</small>}
+            </div>
+        </>;
+    }
+
+    function stepper(item) {
+        return <div className="dt-stepper">
+            <button type="button" disabled={pending || item.quantity <= 1 || item.stock === 0} aria-label={`Giảm số lượng ${item.variant}`} onClick={() => update(item, Math.min(item.stock, item.quantity - 1))}><Icon name="dash" /></button>
+            <output>{item.quantity}</output>
+            <button type="button" disabled={pending || item.quantity >= item.stock} aria-label={`Tăng số lượng ${item.variant}`} onClick={() => update(item, item.quantity + 1)}><Icon name="plus" /></button>
+        </div>;
+    }
+
+    function removeButton(item) {
+        return <button className="dt-outline-button" type="button" disabled={pending} aria-label={`Bỏ ${item.name} ${item.variant} khỏi giỏ hàng`} onClick={() => update(item, 0)}>Bỏ</button>;
+    }
+
     return <main>
         <ShopHeading title="Giỏ hàng">Kiểm tra sản phẩm trước khi thanh toán</ShopHeading>
         <div className="dt-shell dt-shop-body">
@@ -48,27 +75,27 @@ export function CartPage({ cart, cartError, changeCart }) {
                     <table>
                         <thead><tr><th scope="col">Sản phẩm</th><th scope="col">Đơn giá</th><th scope="col">Số lượng</th><th scope="col">Thành tiền</th><th scope="col"><span className="visually-hidden">Thao tác</span></th></tr></thead>
                         <tbody>{items.map(item => <tr key={item.key}>
-                            <td><div className="dt-cart-product">
-                                <input type="checkbox" aria-label={`Chọn ${item.name} ${item.variant}`} checked={selectedKeys.has(item.key)} disabled={item.quantity > item.stock || pending}
-                                    onChange={event => setSelection(current => ({ ...current, [item.key]: event.target.checked }))} />
-                                {item.image_url && <img src={item.image_url} alt="" />}
-                                <div>
-                                    {item.slug ? <Link to={productUrl(item.slug)}><strong>{item.name}</strong></Link> : <strong>Sản phẩm không còn bán</strong>}
-                                    <small>{item.variant} · {item.label}</small>
-                                    {item.quantity > item.stock && <small className="dt-shop-error">Tồn kho hiện còn {item.stock}</small>}
-                                </div>
-                            </div></td>
+                            <td><div className="dt-cart-product">{productInfo(item)}</div></td>
                             <td>{formatPrice(item.price)}</td>
-                            <td><div className="dt-stepper">
-                                <button type="button" disabled={pending || item.quantity <= 1 || item.stock === 0} aria-label={`Giảm số lượng ${item.variant}`} onClick={() => update(item, Math.min(item.stock, item.quantity - 1))}><Icon name="dash" /></button>
-                                <output>{item.quantity}</output>
-                                <button type="button" disabled={pending || item.quantity >= item.stock} aria-label={`Tăng số lượng ${item.variant}`} onClick={() => update(item, item.quantity + 1)}><Icon name="plus" /></button>
-                            </div></td>
+                            <td>{stepper(item)}</td>
                             <td><strong className="dt-money">{formatPrice(item.subtotal)}</strong></td>
-                            <td><button className="dt-outline-button" type="button" disabled={pending} onClick={() => update(item, 0)}>Bỏ</button></td>
+                            <td>{removeButton(item)}</td>
                         </tr>)}</tbody>
                     </table>
                 </div>
+                <ul className="dt-cart-list">
+                    {items.map(item => <li className="dt-shop-card dt-cart-item" key={item.key}>
+                        <div className="dt-cart-item__main">{productInfo(item)}</div>
+                        <div className="dt-cart-item__foot">
+                            {stepper(item)}
+                            <div className="dt-cart-item__amount">
+                                <small>Đơn giá: {formatPrice(item.price)}</small>
+                                <strong className="dt-money">{formatPrice(item.subtotal)}</strong>
+                            </div>
+                            {removeButton(item)}
+                        </div>
+                    </li>)}
+                </ul>
                 <div className="dt-shop-card dt-cart-total">
                     <p>Tổng cộng <strong className="dt-money">{formatPrice(total)}</strong></p>
                     {selected.length > 0

@@ -15,6 +15,14 @@ html {
     font-size: 100%;
 }
 
+/* The page must never scroll or pinch-zoom sideways (which leaves a blank
+   strip on the right and drags the header/footer along). `clip` — unlike
+   `hidden` — creates no scroll container, so sticky/fixed positioning
+   keeps working. */
+html, body {
+    overflow-x: clip;
+}
+
 body {
     --bs-body-font-family: var(--dt-font-body);
     --bs-body-font-size: var(--dt-text-body);
