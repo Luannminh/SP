@@ -977,12 +977,12 @@
 .dt-story-row__copy h3 { margin: 0 0 14px; color: var(--dt-wine); font: 700 clamp(1.375rem, 2.5vw, 2rem)/1.2 var(--dt-font-heading); }
 .dt-story-row__copy > p:not(.dt-brand-story__eyebrow) { max-width: var(--dt-measure); margin: 0 0 15px; color: var(--dt-muted); font-size: var(--dt-text-body); line-height: var(--dt-leading-prose); }
 .dt-story-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 3px; padding: 0; border: 0; background: none; color: var(--dt-red); font-size: var(--dt-text-body); font-weight: 750; line-height: 1.4; cursor: pointer; }
-/* Long story copy starts collapsed; the toggle and product CTA stay right
-   after the visible text instead of after the full paragraph. */
-.dt-story-text.is-collapsed { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
+/* Story copy is only collapsed on mobile (see the 650px breakpoint). On PC
+   the full text shows and the read-more toggle stays hidden; the product
+   CTA remains right after the paragraph. */
 .dt-story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
 .dt-story-actions .dt-story-link { margin-top: 0; }
-.dt-story-toggle { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--dt-wine); font-size: var(--dt-text-body); font-weight: 750; line-height: 1.4; cursor: pointer; }
+.dt-story-toggle { display: none; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--dt-wine); font-size: var(--dt-text-body); font-weight: 750; line-height: 1.4; cursor: pointer; }
 .dt-story-toggle:hover { color: var(--dt-red); }
 .dt-story-toggle:focus-visible, .dt-story-link:focus-visible { outline: 2px solid var(--dt-gold); outline-offset: 3px; }
 .dt-family { margin-top: clamp(38px, 5vw, 65px); padding: clamp(24px, 4vw, 44px); border: 1px solid #eee2ce; border-radius: 10px; background: #faf5eb; }
@@ -1024,8 +1024,9 @@
     .dt-story-row--reverse .dt-story-row__image { order: 1; }
     .dt-story-row--reverse .dt-story-row__copy { order: 2; }
     .dt-story-row__image { aspect-ratio: 1.35; }
-    .dt-story-text.is-collapsed { -webkit-line-clamp: 4; line-clamp: 4; }
-    .dt-story-toggle, .dt-story-link { min-height: 44px; }
+    .dt-story-text.is-collapsed { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+    .dt-story-toggle { display: inline-flex; min-height: 44px; }
+    .dt-story-link { min-height: 44px; }
     .dt-family { padding: 21px 14px; }
     .dt-family-grid { grid-template-columns: 1fr; gap: 10px; }
     /* Mobile accordion: only the group title shows until it is tapped. */
