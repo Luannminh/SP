@@ -74,15 +74,15 @@ export default function ProductCard({ product, showActions = false, showBestsell
                     {showBestseller && <span className="dt-product__bestseller">Bán chạy · Đã bán {Number(product.sold_quantity ?? 0).toLocaleString('vi-VN')}</span>}
                     {image ? <img src={image} alt="" loading={product.image_preview_url ? 'eager' : 'lazy'} decoding="async" /> : <span>Chưa có ảnh</span>}
                 </Link>
-                {showActions && <div className="dt-product__overlay">
-                    <button className="dt-product__overlay-cart" type="button" disabled={busy || outOfStock || !onAction} aria-busy={busy || undefined} onClick={() => act(false)}>
-                        {busy ? 'Đang thêm…' : (outOfStock ? 'Hết hàng' : 'Thêm vào giỏ')}
-                    </button>
-                    <button className="dt-product__overlay-view" type="button" onClick={openDetails} title="Xem chi tiết" aria-label="Xem chi tiết">
-                        <Icon name="eye" />
-                    </button>
-                </div>}
             </div>
+            {showActions && <div className="dt-product__overlay">
+                <button className="dt-product__overlay-cart" type="button" disabled={busy || outOfStock || !onAction} aria-busy={busy || undefined} onClick={() => act(false)}>
+                    {busy ? 'Đang thêm…' : (outOfStock ? 'Hết hàng' : 'Thêm vào giỏ')}
+                </button>
+                <button className="dt-product__overlay-view" type="button" onClick={openDetails} title="Xem chi tiết" aria-label="Xem chi tiết">
+                    <Icon name="eye" />
+                </button>
+            </div>}
             <div className="dt-product__body">
                 <h3><Link to={detailUrl}>{product.name}</Link></h3>
                 <strong>{hasPriceRange && 'Từ '}{formatPrice(product.price)}</strong>
