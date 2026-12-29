@@ -466,6 +466,15 @@
     .dt-product:hover .dt-product__media img { transform: scale(1.05); }
     .dt-product__overlay-cart:not(:disabled):hover, .dt-product__overlay-view:hover { background: var(--dt-wine); color: #fff; }
 }
+/* Touch/small screens cannot hover, so keep each card's cart/detail actions
+   visible instead of revealing them only on hover. Also shrink the
+   bestseller ribbon so it fits two-column mobile product images. */
+@media (hover: none), (max-width: 540px) {
+    .dt-product__overlay { opacity: 1; transform: none; pointer-events: auto; }
+    .dt-product__overlay-cart { min-height: 44px; padding-inline: 4px; font-size: .75rem; }
+    .dt-product__overlay-view { flex-basis: 40px; min-height: 44px; }
+    .dt-product__bestseller { top: 6px; left: 6px; max-width: calc(100% - 12px); padding: 2px 6px; border-radius: 2px; font-size: .625rem; line-height: 1.25; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
 @media (prefers-reduced-motion: reduce) {
     .dt-product__media img, .dt-product__overlay, .dt-product__overlay-cart, .dt-product__overlay-view { transition: none; }
 }
