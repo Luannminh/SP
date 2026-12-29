@@ -1019,7 +1019,10 @@
 
 @media (max-width: 650px) {
     .dt-story-row { grid-template-columns: 1fr; gap: 18px; margin-bottom: 32px; }
-    .dt-story-row--reverse .dt-story-row__copy, .dt-story-row--reverse .dt-story-row__image { order: initial; }
+    /* On mobile the second story shows its image before the copy, matching
+       the first story row (desktop keeps copy left / image right). */
+    .dt-story-row--reverse .dt-story-row__image { order: 1; }
+    .dt-story-row--reverse .dt-story-row__copy { order: 2; }
     .dt-story-row__image { aspect-ratio: 1.35; }
     .dt-story-text.is-collapsed { -webkit-line-clamp: 4; line-clamp: 4; }
     .dt-story-toggle, .dt-story-link { min-height: 44px; }
