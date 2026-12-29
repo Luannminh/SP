@@ -133,15 +133,15 @@ class StoreCart
 
         $images = DB::table('hinh_anh_san_pham')->select('url_hinh_anh')->whereColumn('id_san_pham', 'p.id')
             ->orderByDesc('la_anh_chinh')->orderBy('thu_tu')->orderBy('id')->limit(1);
-        $stock = DB::table('lo_hang')->selectRaw('COALESCE(SUM(so_luong_con_lai), 0)')
-            ->whereColumn('id_bien_the', 'v.id')->where('han_su_dung', '>=', today('Asia/Ho_Chi_Minh')->toDateString());
 
-        return DB::table('bien_the_san_pham as v')->join('san_pham as p', 'p.id', '=', 'v.id_san_pham')
+        return StockAvailability::variants(['v.id', 'v.ten_bien_the', 'v.ma_sku', 'v.don_vi_tinh', 'v.gia_ban_le',
+            'v.gia_thung', 'v.khoi_luong_gram', 'v.quy_cach_dong_goi', 'p.ten as name', 'p.duong_dan as slug'])
+            ->join('san_pham as p', 'p.id', '=', 'v.id_san_pham')
+            ->leftJoin('hinh_anh_san_pham as photo', fn ($join) => $join->on('photo.id', '=', 'v.id_anh_chinh')
+                ->on('photo.id_san_pham', '=', 'p.id'))
             ->whereIn('v.id', $ids->unique()->values()->all())->orderBy('v.id')
-            ->select('v.id', 'v.ten_bien_the', 'v.ma_sku', 'v.don_vi_tinh', 'v.gia_ban_le', 'v.gia_thung', 'v.khoi_luong_gram', 'v.quy_cach_dong_goi', 'p.ten as name', 'p.duong_dan as slug')
             ->selectRaw('(p.dang_hoat_dong AND v.dang_hoat_dong) as available')
-            ->selectRaw('LEAST(v.so_luong_ton, ('.$stock->toSql().')) as available_stock', $stock->getBindings())
-            ->addSelect(['image_url' => $images])
+            ->selectRaw('COALESCE(photo.url_hinh_anh, ('.$images->toSql().')) as image_url', $images->getBindings())
             ->when($lock, fn (Builder $query) => $query->lock('FOR UPDATE OF v, p'))
             ->get()->keyBy('id');
     }

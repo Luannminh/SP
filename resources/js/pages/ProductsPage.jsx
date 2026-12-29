@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ProductCard, { ProductCardPlaceholder } from '../components/products/ProductCard';
-import { catalogUrl, normalize } from '../storefront/catalog';
+import CatalogSearch from '../components/products/CatalogSearch';
+import { catalogUrl, normalize, searchProducts } from '../storefront/catalog';
 
 const priceRanges = [
     { label: 'Dưới 100.000 ₫', min: 0, max: 100_000 },
@@ -20,7 +21,6 @@ export default function ProductsPage({ products, categories, category, query, st
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [selectedPrices, setSelectedPrices] = useState([]);
     const [selectedBrands, setSelectedBrands] = useState([]);
-    const [term, setTerm] = useState(query);
     const [batches, setBatches] = useState(1);
     const [columns, setColumns] = useState(() => matchMedia('(max-width: 740px)').matches ? 2 : 3);
     const limit = batches * columns * 3;
@@ -32,17 +32,13 @@ export default function ProductsPage({ products, categories, category, query, st
     }, []);
     const activeCategory = categories.find(item => item.slug === category);
     const brands = [...new Set(products.map(product => product.brand).filter(Boolean))].sort();
-    const searchTerms = normalize(query).split(' ').filter(Boolean);
-    const visibleProducts = products.filter(product => {
-        const normalizedName = normalize(product.name);
-        return (
+    const filteredProducts = products.filter(product =>
         (!activeCategory || product.category?.slug === activeCategory.slug)
-        && searchTerms.every(term => normalizedName.includes(term))
         && (!selectedBrands.length || selectedBrands.includes(product.brand))
         && (!selectedPrices.length || (product.price != null
             && selectedPrices.some(range => product.price >= range.min && product.price < range.max)))
-        );
-    });
+    );
+    const visibleProducts = searchProducts(filteredProducts, query);
     const remainingCount = visibleProducts.length - limit;
     const resultText = {
         loading: 'Đang tải sản phẩm…',
@@ -126,13 +122,11 @@ export default function ProductsPage({ products, categories, category, query, st
                     </aside>
 
                     <section aria-label="Danh sách sản phẩm">
-                        {searchTerms.length > 0 && <p className="dt-feedback">Tìm theo tên sản phẩm “{query}”</p>}
+                        {normalize(query) && <p className="dt-feedback">Tìm theo tên sản phẩm “{query}”</p>}
                         <div className="dt-catalog-toolbar">
                             <p className="dt-feedback dt-catalog__results" role={status === 'error' ? 'alert' : 'status'}>{resultText}</p>
-                            <form role="search" onSubmit={event => { event.preventDefault(); onSearch(category, term); }}>
-                                <input type="search" aria-label="Tìm sản phẩm" placeholder="Tìm sản phẩm…" value={term} onChange={event => setTerm(event.target.value)} />
-                                <button className="dt-outline-button" type="submit">Tìm</button>
-                            </form>
+                            <CatalogSearch products={filteredProducts} query={query} status={status}
+                                onSearch={term => onSearch(category, term)} />
                         </div>
                         <div className="dt-grid dt-catalog__grid" aria-busy={status === 'loading'}>
                             {status === 'loading' && Array.from({ length: columns * 3 }, (_, index) => <ProductCardPlaceholder key={index} />)}

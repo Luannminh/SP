@@ -2,10 +2,24 @@
 
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\CustomerVoucherController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ShoppingController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+
+// Serve storefront uploads on installations without a public/storage symlink.
+Route::get('/storage/{folder}/{file}', function (string $folder, string $file) {
+    $disk = Storage::disk('public');
+    $path = $folder.'/'.$file;
+    abort_unless($disk->exists($path), 404);
+
+    return $disk->response($path, headers: [
+        'X-Content-Type-Options' => 'nosniff',
+        'Cache-Control' => 'public, max-age=31536000, immutable',
+    ]);
+})->whereIn('folder', ['products', 'banners'])->where('file', '[a-zA-Z0-9]{40}\.(jpg|jpeg|png|webp)');
 
 Route::view('/', 'app');
 Route::view('/san-pham', 'app');
@@ -17,7 +31,7 @@ Route::view('/dang-nhap', 'app');
 Route::view('/tai-khoan', 'app');
 Route::view('/don-hang/{code}', 'app');
 Route::view('/dat-hang/thanh-cong/{code}', 'app');
-Route::view('/admin/{page?}', 'app')->where('page', 'dang-nhap|danh-muc|san-pham|bien-the|hinh-anh|lo-hang|don-hang|hoa-don|khuyen-mai');
+Route::view('/admin/{page?}', 'app')->where('page', 'dang-nhap|danh-muc|san-pham|bien-the|hinh-anh|lo-hang|don-hang|hoa-don|khuyen-mai|banner');
 Route::get('/san-pham/{slug}', function (string $slug) {
     $exists = DB::table('san_pham')
         ->where('duong_dan', $slug)
@@ -35,6 +49,9 @@ Route::prefix('api/cua-hang')->group(function () {
     Route::post('dang-xuat', [CustomerController::class, 'logout'])->block();
     Route::get('tai-khoan', [CustomerController::class, 'profile'])->block();
     Route::patch('tai-khoan', [CustomerController::class, 'updateProfile'])->block();
+    Route::get('voucher', [CustomerVoucherController::class, 'index'])->block();
+    Route::post('voucher', [CustomerVoucherController::class, 'store'])->middleware('throttle:30,1,shop-voucher-')->block();
+    Route::delete('voucher/{id}', [CustomerVoucherController::class, 'destroy'])->whereNumber('id')->block();
     Route::post('dia-chi', [CustomerController::class, 'address'])->block();
     Route::match(['patch', 'delete'], 'dia-chi/{id}', [CustomerController::class, 'address'])->whereNumber('id')->block();
     Route::get('dat-hang/khu-vuc', [CheckoutController::class, 'areas'])->middleware('throttle:60,1,shop-areas-');

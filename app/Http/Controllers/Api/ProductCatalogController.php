@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\StockAvailability;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,7 @@ class ProductCatalogController extends Controller
 
         $variants = $this->activeVariants()
             ->select('id_san_pham')
-            ->selectRaw('MIN(gia_ban_le) AS price, MAX(gia_ban_le) AS max_price, SUM(so_luong_ton) AS quantity')
+            ->selectRaw('MIN(gia_ban_le) AS price, MAX(gia_ban_le) AS max_price, SUM(available_stock) AS quantity')
             ->groupBy('id_san_pham');
 
         $sales = DB::table('chi_tiet_don_hang as item')
@@ -64,7 +65,7 @@ class ProductCatalogController extends Controller
                 'description' => $this->description($product),
                 'price' => $product->price,
                 'max_price' => $product->max_price,
-                'quantity' => $product->quantity,
+                'quantity' => (int) $product->quantity,
                 'image_url' => $product->image_url,
                 'image_preview_url' => $this->previewUrl($product->image_url),
                 'sold_quantity' => $product->sold_quantity ?? 0,
@@ -97,7 +98,7 @@ class ProductCatalogController extends Controller
 
         $images = $this->productImages()
             ->where('id_san_pham', $product->id)
-            ->get(['url_hinh_anh as url', 'van_ban_thay_the as alt']);
+            ->get(['id', 'url_hinh_anh as url', 'van_ban_thay_the as alt']);
 
         $variants = $this->activeVariants()
             ->where('id_san_pham', $product->id)
@@ -106,9 +107,10 @@ class ProductCatalogController extends Controller
             ->get([
                 'id',
                 'ten_bien_the as name',
+                'id_anh_chinh as image_id',
                 'don_vi_tinh as unit',
                 'gia_ban_le as price',
-                'so_luong_ton as stock',
+                'available_stock as stock',
             ]);
 
         return response()->json([
@@ -182,7 +184,7 @@ class ProductCatalogController extends Controller
 
     private function activeVariants(): Builder
     {
-        return DB::table('bien_the_san_pham')->where('dang_hoat_dong', true);
+        return DB::query()->fromSub(StockAvailability::variants()->where('v.dang_hoat_dong', true), 'active_variants');
     }
 
     private function productImages(): Builder

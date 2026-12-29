@@ -79,6 +79,7 @@ enum CatalogResource: string
             ],
             self::Variant => [
                 'id_san_pham' => $product,
+                'id_anh_chinh' => ['sometimes', 'nullable', 'integer', 'min:1'],
                 'ma_sku' => [...$name, $sku],
                 'ten_bien_the' => $name,
                 'don_vi_tinh' => $name,

@@ -20,6 +20,8 @@ class VoucherTest extends TestCase
 
     private const ADMIN = '/api/admin/khuyen-mai';
 
+    private const WALLET = '/api/cua-hang/voucher';
+
     private const CHECK = '/api/cua-hang/khuyen-mai/kiem-tra';
 
     private const PLACE = '/api/cua-hang/dat-hang';
@@ -47,6 +49,64 @@ class VoucherTest extends TestCase
         $admin = new Administrator(['vai_tro' => 'ADMIN', 'dang_hoat_dong' => true]);
         $admin->id = 1;
         Sanctum::actingAs($admin, ['admin']);
+    }
+
+    private function createWallet(): void
+    {
+        DB::unprepared(<<<'SQL'
+            CREATE TABLE khach_hang (id INTEGER PRIMARY KEY, ho_ten, email, so_dien_thoai, diem_tich_luy, dang_hoat_dong);
+            INSERT INTO khach_hang (id, dang_hoat_dong) VALUES (1, 1), (2, 1);
+        SQL);
+        (require database_path('migrations/2026_12_24_100000_create_customer_vouchers.php'))->up();
+    }
+
+    public function test_customers_can_only_manage_their_own_saved_codes_without_consuming_a_use(): void
+    {
+        $this->createWallet();
+        $this->getJson(self::WALLET)->assertUnauthorized();
+        $this->postJson(self::WALLET, ['ma' => 'sale'])->assertUnauthorized();
+        $this->deleteJson(self::WALLET.'/1')->assertUnauthorized();
+        $this->admin();
+        $this->postJson(self::ADMIN, self::VOUCHER)->assertCreated();
+        $this->withSession(['store.customer_id' => 1]);
+        $this->getJson(self::WALLET)->assertExactJson([]);
+        $this->postJson(self::WALLET, ['ma' => 'invalid'])->assertJsonValidationErrors('ma');
+        $this->postJson(self::WALLET, ['ma' => 'sale'])->assertOk()->assertJsonPath('0.saved', true)
+            ->assertJsonPath('0.ma', 'SALE')->assertJsonPath('0.unavailable', null);
+        $this->postJson(self::WALLET, ['ma' => 'SALE'])->assertJsonCount(1);
+        $this->assertDatabaseHas('khuyen_mai', ['ma' => 'SALE', 'so_lan_da_dung' => 0]);
+        $this->withSession(['store.customer_id' => 2]);
+        $this->getJson(self::WALLET)->assertExactJson([]);
+        $this->deleteJson(self::WALLET.'/1')->assertExactJson([]);
+        $this->withSession(['store.customer_id' => 1]);
+        $this->getJson(self::WALLET)->assertJsonCount(1);
+        $this->patchJson(self::ADMIN.'/1', ['ma' => 'PRIVATE'])->assertOk();
+        $this->getJson(self::WALLET)->assertExactJson([]);
+        $this->postJson(self::WALLET, ['ma' => 'PRIVATE'])->assertJsonPath('0.saved', true);
+        $this->deleteJson(self::WALLET.'/1')->assertExactJson([]);
+        $this->assertDatabaseCount('voucher_da_luu', 0);
+        $this->assertDatabaseCount('khuyen_mai', 1);
+    }
+
+    public function test_public_offers_and_saved_shipping_vouchers_follow_availability(): void
+    {
+        $this->createWallet();
+        $this->admin();
+        $this->postJson(self::ADMIN, ['hien_thi_tai_khoan' => true, 'pham_vi_ap_dung' => 'SHIPPING'] + self::VOUCHER)->assertCreated();
+        $this->withSession(['store.customer_id' => 1]);
+        $this->getJson(self::WALLET)->assertJsonPath('0.saved', false)->assertJsonPath('0.pham_vi_ap_dung', 'SHIPPING');
+        $this->postJson(self::WALLET, ['ma' => 'sale'])->assertJsonPath('0.saved', true);
+        $this->patchJson(self::ADMIN.'/1/trang-thai', ['dang_hoat_dong' => false])->assertOk();
+        $this->getJson(self::WALLET)->assertJsonPath('0.unavailable', 'Mã khuyến mãi không khả dụng.');
+        $this->withSession(['store.customer_id' => 2]);
+        $this->getJson(self::WALLET)->assertExactJson([]);
+        $this->patchJson(self::ADMIN.'/1/trang-thai', ['dang_hoat_dong' => true])->assertOk();
+        DB::table('khuyen_mai')->update(['so_lan_da_dung' => 1]);
+        $this->getJson(self::WALLET)->assertExactJson([]);
+        $this->postJson(self::WALLET, ['ma' => 'sale'])->assertJsonValidationErrors('ma');
+        $this->travelTo(now()->setDate(2027, 1, 2));
+        $this->withSession(['store.customer_id' => 1]);
+        $this->getJson(self::WALLET)->assertJsonPath('0.unavailable', 'Mã khuyến mãi đã hết hạn.');
     }
 
     private function cart(int $price = 100000): void

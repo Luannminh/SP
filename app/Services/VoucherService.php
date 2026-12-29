@@ -58,6 +58,19 @@ class VoucherService
         ];
     }
 
+    public function unavailableReason(?object $voucher): ?string
+    {
+        $now = CarbonImmutable::now();
+
+        return match (true) {
+            ! $voucher || ! $voucher->dang_hoat_dong => 'Mã khuyến mãi không khả dụng.',
+            $now < CarbonImmutable::parse($voucher->ngay_bat_dau) => 'Mã khuyến mãi chưa có hiệu lực.',
+            $now >= CarbonImmutable::parse($voucher->ngay_ket_thuc) => 'Mã khuyến mãi đã hết hạn.',
+            $voucher->gioi_han_su_dung !== null && $voucher->so_lan_da_dung >= $voucher->gioi_han_su_dung => 'Mã đã hết lượt sử dụng.',
+            default => null,
+        };
+    }
+
     private function eligible(string $code, int $subtotal, string $scope, bool $redeem): object
     {
         $shipping = $scope === 'SHIPPING';
@@ -66,14 +79,9 @@ class VoucherService
             $query->lockForUpdate();
         }
         $voucher = $query->first();
-        $now = CarbonImmutable::now();
-        $error = match (true) {
-            ! $voucher || ! $voucher->dang_hoat_dong => 'Mã khuyến mãi không khả dụng.',
+        $error = $this->unavailableReason($voucher) ?? match (true) {
             $voucher->pham_vi_ap_dung !== $scope => $shipping
                 ? 'Mã này chỉ giảm tiền hàng.' : 'Mã này chỉ giảm phí vận chuyển.',
-            $now < CarbonImmutable::parse($voucher->ngay_bat_dau) => 'Mã khuyến mãi chưa có hiệu lực.',
-            $now >= CarbonImmutable::parse($voucher->ngay_ket_thuc) => 'Mã khuyến mãi đã hết hạn.',
-            $voucher->gioi_han_su_dung !== null && $voucher->so_lan_da_dung >= $voucher->gioi_han_su_dung => 'Mã đã hết lượt sử dụng.',
             $subtotal < $voucher->gia_tri_don_toi_thieu => 'Đơn hàng chưa đạt giá trị tối thiểu.',
             default => null,
         };

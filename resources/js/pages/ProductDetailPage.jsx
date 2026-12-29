@@ -4,7 +4,7 @@ import Icon from '../components/Icon';
 import ProductReviews from '../components/products/ProductReviews';
 import { getProduct } from '../services/products';
 import { requestMessage } from '../services/shop';
-import { catalogUrl, formatPrice } from '../storefront/catalog';
+import { catalogUrl, formatPrice, variantImage } from '../storefront/catalog';
 
 function ProductInformation({ product }) {
     const tabs = [
@@ -75,8 +75,8 @@ function ProductInformation({ product }) {
 function ProductOverview({ product, onOrder }) {
     const images = product.images ?? [];
     const variants = product.variants ?? [];
-    const [activeImage, setActiveImage] = useState(images[0]);
-    const [variant, setVariant] = useState(variants[0]);
+    const [variant, setVariant] = useState(() => variants.find(item => item.stock > 0) ?? variants[0]);
+    const [activeImage, setActiveImage] = useState(() => variantImage(images, variant));
     const stock = Math.max(0, Number(variant?.stock ?? 0));
     const [quantity, setQuantity] = useState(stock > 0 ? 1 : 0);
     const [busy, setBusy] = useState(false);
@@ -105,7 +105,7 @@ function ProductOverview({ product, onOrder }) {
                     <div className="dt-detail__thumbnails" role="group" aria-label="Ảnh sản phẩm">
                         {images.map((image, index) => (
                             <button
-                                key={image.url}
+                                key={image.id ?? image.url}
                                 type="button"
                                 aria-label={`Xem ảnh ${index + 1}`}
                                 aria-pressed={image === activeImage}
@@ -138,6 +138,7 @@ function ProductOverview({ product, onOrder }) {
                                         checked={item === variant}
                                         onChange={() => {
                                             setVariant(item);
+                                            setActiveImage(variantImage(images, item));
                                             setQuantity(item.stock > 0 ? 1 : 0);
                                         }}
                                     />

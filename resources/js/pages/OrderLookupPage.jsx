@@ -166,6 +166,12 @@ export default function OrderLookupPage({ customer }) {
     function startOver() {
         clearMessages();
         setOrders(null);
+        setMethod('phone');
+        setValues({ phone: '', code: '' });
+        setChallenge(null);
+        setOtp('');
+        setResendAt(0);
+        verified.current = false;
         setStep('enter');
         if (params.has('page')) setParams({}, { replace: true });
     }
@@ -178,9 +184,11 @@ export default function OrderLookupPage({ customer }) {
     return <main className="dt-lookup">
         <ShopHeading title="Tra cứu đơn hàng" />
         <div className="dt-shell dt-shop-body">
-            {step === 'loading' && <p className="text-center" role="status">Đang tải…</p>}
+            {step === 'loading' && <p className="dt-lookup-loading" role="status">Đang tải đơn hàng…</p>}
 
-            {step === 'enter' && <form className="dt-shop-card dt-shop-form dt-shop-narrow" onSubmit={submitTarget} noValidate>
+            {step === 'enter' && <form className="dt-shop-card dt-shop-form dt-shop-narrow dt-lookup-form" onSubmit={submitTarget} noValidate>
+                <h2>Tìm đơn hàng của bạn</h2>
+                <p className="dt-lookup-form__lead">Nhập số điện thoại đã đặt hàng để nhận mã xác minh.</p>
                 {notice && <p className="dt-otp" role="status">{notice}</p>}
                 <fieldset className="dt-lookup-method">
                     <legend className="visually-hidden">Tra cứu bằng</legend>
@@ -204,7 +212,7 @@ export default function OrderLookupPage({ customer }) {
                 </button>
             </form>}
 
-            {step === 'verify' && <form className="dt-shop-card dt-shop-form dt-shop-narrow" onSubmit={verify} noValidate>
+            {step === 'verify' && <form className="dt-shop-card dt-shop-form dt-shop-narrow dt-lookup-form" onSubmit={verify} noValidate>
                 <h2>Nhập mã OTP</h2>
                 <p className="dt-lookup-target">
                     {challenge.method === 'phone' ? 'Tra cứu đơn của số ' : 'Tra cứu đơn #'}<strong>{challenge.value}</strong>.
@@ -248,8 +256,11 @@ export default function OrderLookupPage({ customer }) {
             </p>}
 
             {step === 'results' && <section className="dt-lookup-results" aria-labelledby="dt-lookup-results-title">
-                <div className="dt-account-heading">
-                    <h2 id="dt-lookup-results-title">Đơn hàng tìm thấy{orders && ` (${orders.total})`}</h2>
+                <div className="dt-lookup-results__heading">
+                    <div>
+                        <p className="dt-lookup-results__eyebrow">Kết quả tra cứu</p>
+                        <h2 id="dt-lookup-results-title">Đơn hàng tìm thấy{orders && <span>{orders.total}</span>}</h2>
+                    </div>
                     <button type="button" className="dt-outline-button" onClick={startOver}>Tra cứu khác</button>
                 </div>
                 <ErrorMessage message={error} />
@@ -261,12 +272,19 @@ export default function OrderLookupPage({ customer }) {
                 </div>}
                 {orders?.data.length > 0 && <ul className="dt-lookup-list">
                     {orders.data.map(order => <li className="dt-shop-card dt-lookup-order" key={order.id}>
-                        <strong className="dt-lookup-order__code">#{order.ma_don_hang}</strong>
-                        <span className="dt-account-order-state">{statusLabels[order.trang_thai]}</span>
-                        <p>Đặt ngày {formatDate(order.ngay_tao)} · {paymentLabels[order.trang_thai_thanh_toan]}</p>
-                        <strong className="dt-money">{formatPrice(order.tong_tien)}</strong>
-                        <Link className="dt-outline-button stretched-link" to={`/don-hang/${order.ma_don_hang}`}
-                            state={{ back: location.pathname + location.search }} aria-label={`Xem chi tiết đơn ${order.ma_don_hang}`}>Xem chi tiết</Link>
+                        <div className="dt-lookup-order__topline">
+                            <div><small>Mã đơn hàng</small><strong className="dt-lookup-order__code">#{order.ma_don_hang}</strong></div>
+                            <span className="dt-account-order-state">{statusLabels[order.trang_thai]}</span>
+                        </div>
+                        <dl className="dt-lookup-order__meta">
+                            <div><dt>Ngày đặt</dt><dd>{formatDate(order.ngay_tao)}</dd></div>
+                            <div><dt>Thanh toán</dt><dd>{paymentLabels[order.trang_thai_thanh_toan]}</dd></div>
+                        </dl>
+                        <div className="dt-lookup-order__footer">
+                            <div><small>Tổng thanh toán</small><strong className="dt-money">{formatPrice(order.tong_tien)}</strong></div>
+                            <Link className="dt-outline-button" to={`/don-hang/${order.ma_don_hang}`}
+                                state={{ back: location.pathname + location.search }} aria-label={`Xem chi tiết đơn ${order.ma_don_hang}`}>Xem chi tiết</Link>
+                        </div>
                     </li>)}
                 </ul>}
                 {orders?.last_page > 1 && <nav className="dt-page-controls" aria-label="Phân trang đơn hàng">

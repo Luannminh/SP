@@ -10,6 +10,14 @@ Mỗi đơn dùng tối đa một mã **Tiền hàng** (`ORDER`) và một mã *
 
 Khi triển khai trên cơ sở dữ liệu đã có bảng `khuyen_mai` và `don_hang`, chạy `php artisan migrate --path=database/migrations/2026_12_17_150000_add_shipping_vouchers.php` trước khi dùng phiên bản này.
 
+## Voucher của tôi
+
+Khách đăng nhập vào `/tai-khoan?muc=voucher` để lưu mã, xem điều kiện và bỏ lưu. Mã đã lưu dùng chung trên các thiết bị của cùng tài khoản. Trang đặt hàng cho phép chọn mã đã lưu riêng cho tiền hàng và phí vận chuyển. Lưu mã không giữ lượt. Hệ thống vẫn kiểm tra lại điều kiện khi báo giá và đặt đơn.
+
+Trong Admin → Voucher, chọn **Hiển thị trong mục “Voucher của tôi”** để giới thiệu mã đang còn hiệu lực và còn lượt cho mọi khách đăng nhập. Mặc định tùy chọn này tắt cho cả mã mới và mã cũ. Khách biết mã vẫn có thể nhập trực tiếp. Nếu đổi mã, khách cần lưu lại mã mới.
+
+Khi triển khai ở môi trường khác, chạy `php artisan migrate --path=database/migrations/2026_12_24_100000_create_customer_vouchers.php` sau migration voucher vận chuyển. API theo phiên khách hàng dùng `GET /api/cua-hang/voucher`, `POST /api/cua-hang/voucher` với trường `ma` và `DELETE /api/cua-hang/voucher/{id}` để bỏ lưu.
+
 ## API voucher
 
 Gửi JSON với `Accept: application/json`. Các API quản trị yêu cầu Bearer token có quyền admin.

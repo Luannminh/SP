@@ -99,6 +99,7 @@ class VoucherController
             'ngay_bat_dau' => $required.'|date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:s\Z',
             'ngay_ket_thuc' => $required.'|date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:s\Z',
             'dang_hoat_dong' => 'sometimes|required|boolean',
+            'hien_thi_tai_khoan' => 'sometimes|required|boolean',
         ]);
         if (isset($data['ma'])) {
             $data['ma'] = strtoupper($data['ma']);

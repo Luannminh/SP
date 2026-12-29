@@ -6,6 +6,7 @@ use App\Services\DeliveryAddress;
 use App\Services\GhnShipping;
 use App\Services\OrderCancellationService;
 use App\Services\PaymentService;
+use App\Services\StockAvailability;
 use App\Services\StoreCart;
 use App\Services\StoreOtp;
 use App\Services\VoucherService;
@@ -382,8 +383,7 @@ class CheckoutController
     {
         $variant = DB::table('bien_the_san_pham')->where('id', $variantId);
         $stock = (int) $variant->value('so_luong_ton');
-        $lots = DB::table('lo_hang')->where('id_bien_the', $variantId)
-            ->where('han_su_dung', '>=', today('Asia/Ho_Chi_Minh')->toDateString())->where('so_luong_con_lai', '>', 0)
+        $lots = StockAvailability::usableLots()->where('id_bien_the', $variantId)
             ->orderBy('han_su_dung')->orderBy('id')->lockForUpdate()->get(['id', 'so_luong_con_lai']);
         if ($quantity > min($stock, $lots->sum('so_luong_con_lai'))) {
             throw ValidationException::withMessages(['items' => 'Sản phẩm đã thay đổi tồn kho. Vui lòng kiểm tra lại giỏ hàng.']);

@@ -1,7 +1,11 @@
 import api from './api';
 
-export async function shop(path, { method = 'get', data, signal, params } = {}) {
-    const response = await api.request({ url: `/cua-hang/${path}`, method, data, signal, params });
+/**
+ * @param {string} path
+ * @param {import('axios').AxiosRequestConfig} [options]
+ */
+export async function shop(path, { method = 'get', data, signal, params, timeout } = {}) {
+    const response = await api.request({ url: `/cua-hang/${path}`, method, data, signal, params, timeout });
     return response.data;
 }
 

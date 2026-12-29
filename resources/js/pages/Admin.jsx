@@ -6,41 +6,23 @@ import publishHeight from '../components/publishHeight';
 import { requestMessage } from '../services/shop';
 import { formatPrice } from '../storefront/catalog';
 import AdminOperations, { operations } from './AdminOperations';
+import AdminBanners from './AdminBanners';
+import AdminVouchers from './AdminVouchers';
+import { configurations, RecordForm } from './AdminRecordForm';
+import { EditButton, ProductEditor, ProductRows, VisibilityButton } from './AdminProducts';
 import '../../css/admin.css';
 
-const configurations = {
-    'san-pham': {
-        title: 'Sản phẩm', singular: 'sản phẩm', icon: 'boxSeam', name: 'ten', parent: 'id_danh_muc',
-        fields: [['id_danh_muc', 'Danh mục', 'category', true], ['ten', 'Tên sản phẩm', 'text', true], ['duong_dan', 'Đường dẫn', 'text', true],
-            ['thuong_hieu', 'Thương hiệu', 'text'], ['mo_ta_ngan', 'Mô tả ngắn', 'area'], ['mo_ta', 'Mô tả', 'area'], ['thanh_phan', 'Thành phần', 'area'],
-            ['huong_dan_su_dung', 'Hướng dẫn sử dụng', 'area'], ['noi_bat', 'Nổi bật', 'check'], ['dang_hoat_dong', 'Hiển thị', 'check']],
-    },
-    'danh-muc': {
-        title: 'Danh mục', singular: 'danh mục', icon: 'grid', name: 'ten', parent: 'id_danh_muc_cha',
-        fields: [['ten', 'Tên danh mục', 'text', true], ['duong_dan', 'Đường dẫn', 'text', true], ['id_danh_muc_cha', 'Danh mục cha', 'category'],
-            ['mo_ta', 'Mô tả', 'area'], ['url_hinh_anh', 'URL ảnh', 'text'], ['thu_tu', 'Thứ tự', 'number'], ['dang_hoat_dong', 'Hiển thị', 'check']],
-    },
-    'bien-the': {
-        title: 'Biến thể', singular: 'biến thể', icon: 'layers', name: 'ten_bien_the', parent: 'id_san_pham',
-        fields: [['id_san_pham', 'Sản phẩm', 'product', true], ['ten_bien_the', 'Tên biến thể', 'text', true], ['ma_sku', 'Mã SKU', 'text', true],
-            ['don_vi_tinh', 'Đơn vị tính', 'text', true], ['gia_ban_le', 'Giá bán lẻ', 'number', true], ['gia_khuyen_mai', 'Giá khuyến mãi', 'number'],
-            ['gia_ban_le_chua_vat', 'Giá bán lẻ chưa VAT', 'number'], ['gia_thung', 'Giá thùng', 'number'], ['quy_cach_dong_goi', 'Quy cách đóng gói', 'text'],
-            ['so_luong_dong_goi', 'Số lượng đóng gói', 'number'], ['nguong_ton_thap', 'Ngưỡng tồn thấp', 'number'], ['huong_vi', 'Hương vị', 'text'],
-            ['khoi_luong_gram', 'Khối lượng (g)', 'number'], ['the_tich_ml', 'Thể tích (ml)', 'number'], ['dang_hoat_dong', 'Hiển thị', 'check']],
-    },
-    'hinh-anh': {
-        title: 'Ảnh sản phẩm', singular: 'ảnh sản phẩm', icon: 'image', name: 'url_hinh_anh', parent: 'id_san_pham',
-        fields: [['id_san_pham', 'Sản phẩm', 'product', true], ['url_hinh_anh', 'URL ảnh', 'text', true],
-            ['van_ban_thay_the', 'Văn bản thay thế', 'text'], ['thu_tu', 'Thứ tự', 'number'], ['la_anh_chinh', 'Ảnh chính', 'check']],
-    },
-};
-
 const tokenKey = 'dtnest.admin.token';
+const sections = {
+    ...configurations, banner: { title: 'Banner', icon: 'image' },
+    'khuyen-mai': { title: 'Voucher', icon: 'ticket' }, ...operations,
+};
 const topBarRef = publishHeight('--adm-top-height');
 const navBarRef = publishHeight('--adm-nav-height');
 
 function adminRequest(token, path, options = {}) {
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    if (options.data instanceof FormData) headers['Content-Type'] = 'multipart/form-data';
     return api.request({ url: `/admin/${path}`, ...options, headers }).then(response => response.data);
 }
 
@@ -79,47 +61,9 @@ function AdminLogin({ onLogin }) {
     </main>;
 }
 
-function RecordForm({ config, resource, record, categories, products, onSubmit, onClose, busy, error }) {
-    return <div className="adm-editor adm-card">
-        <div className="adm-heading"><h2>{record.id ? 'Cập nhật' : 'Thêm'} {config.singular}</h2><button type="button" className="adm-neutral" onClick={onClose}>Đóng</button></div>
-        <form onSubmit={event => {
-            event.preventDefault();
-            const form = new FormData(event.currentTarget);
-            const data = {};
-            for (const [key, , type] of config.fields) {
-                if (record.id && key === 'id_san_pham') continue;
-                const value = form.get(key);
-                if (type === 'check') data[key] = value === 'on';
-                else if (value !== '' || record[key] != null) data[key] = value === '' ? null : value;
-            }
-            onSubmit(data);
-        }}>
-            <div className="adm-field-grid">
-                {config.fields.map(([key, label, type, required]) => {
-                    const value = record[key] ?? '';
-                    if (record.id && key === 'id_san_pham') return null;
-                    if (type === 'check') return <label key={key} className="adm-check"><input type="checkbox" name={key} defaultChecked={record[key] ?? key === 'dang_hoat_dong'} /> {label}</label>;
-                    if (type === 'category' || type === 'product') {
-                        const options = type === 'category' ? categories : products;
-                        return <label key={key}>{label}<select name={key} required={required} defaultValue={value}>
-                            <option value="">{key === 'id_danh_muc_cha' ? 'Danh mục gốc' : 'Chọn'}</option>
-                            {options.filter(option => resource !== 'danh-muc' || option.id !== record.id).map(option => <option key={option.id} value={option.id}>{option.ten} #{option.id}</option>)}
-                        </select></label>;
-                    }
-                    return <label className={type === 'area' ? 'adm-wide' : ''} key={key}>{label}
-                        {type === 'area' ? <textarea name={key} rows={3} defaultValue={value} /> : <input type={type} min={type === 'number' ? 0 : undefined}
-                            step={type === 'number' ? 'any' : undefined} required={required} name={key} defaultValue={value} />}
-                    </label>;
-                })}
-            </div>
-            {error && <p className="adm-error" role="alert">{error}</p>}
-            <button className="adm-primary" type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</button>
-        </form>
-    </div>;
-}
-
 function AdminCatalog({ token, resource, expire }) {
     const config = configurations[resource];
+    const isProduct = resource === 'san-pham';
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState('');
     const [query, setQuery] = useState('');
@@ -138,6 +82,8 @@ function AdminCatalog({ token, resource, expire }) {
     useEffect(() => {
         const controller = new AbortController();
         const params = { page, per_page: 10, q: query || undefined, active: active || undefined, [config.parent]: parent || undefined };
+        if (isProduct) params.include_variants = 1;
+        setError('');
         adminRequest(token, resource, { params, signal: controller.signal }).then(data => {
             if (controller.signal.aborted) return;
             setResult(data);
@@ -187,14 +133,24 @@ function AdminCatalog({ token, resource, expire }) {
         }
     }
 
-    const hasPrice = resource === 'bien-the' || resource === 'san-pham';
+    const hasPrice = resource === 'bien-the';
     const parentOptions = resource === 'bien-the' || resource === 'hinh-anh' ? products : categories;
     const parentName = row => row.category_name ?? parentOptions.find(option => option.id === row[config.parent])?.ten ?? '—';
+    if (isProduct && editor) return <ProductEditor initial={editor} categories={categories} expire={expire}
+        request={(path, options) => adminRequest(token, path, options)}
+        onClose={() => { setEditor(null); setVersion(value => value + 1); setNotice(''); }} />;
+
     return <section className="adm-catalog">
         <div className="adm-heading"><h1>Quản lý {config.singular}</h1><button className="adm-primary" onClick={() => { setEditor({}); setFormError(''); }} type="button"><Icon name="plus" /> Thêm {config.singular}</button></div>
+        {isProduct && result?.summary && <dl className="adm-metrics" aria-label="Tổng quan toàn cửa hàng">
+            <div><dt>Tổng sản phẩm</dt><dd>{result.summary.total}</dd></div>
+            <div><dt>Đang hiển thị</dt><dd>{result.summary.visible}</dd></div>
+            <div><dt>SKU sắp hết hàng</dt><dd>{result.summary.low}</dd></div>
+            <div><dt>Lô còn hạn dưới 30 ngày</dt><dd>{result.summary.expiring}</dd></div>
+        </dl>}
         <div className="adm-filters">
             <form role="search" onSubmit={event => { event.preventDefault(); setPage(1); setQuery(search.trim()); }}>
-                <input type="search" aria-label={`Tìm kiếm ${config.singular}`} placeholder={`Tìm kiếm ${config.singular}…`} value={search} onChange={event => setSearch(event.target.value)} />
+                <input type="search" aria-label={`Tìm kiếm ${config.singular}`} placeholder={isProduct ? 'Tìm tên, thương hiệu, mã SKU…' : `Tìm kiếm ${config.singular}…`} value={search} onChange={event => setSearch(event.target.value)} />
                 <button type="submit" className="adm-neutral">Tìm</button>
             </form>
             <select aria-label="Lọc theo nhóm" value={parent} onChange={event => { setParent(event.target.value); setPage(1); }}>
@@ -212,26 +168,30 @@ function AdminCatalog({ token, resource, expire }) {
         {!result && !error && <p role="status">Đang tải dữ liệu…</p>}
         {result && <>
             <div className="adm-card adm-table">
-                <table><thead><tr><th scope="col">{config.title}</th><th scope="col">{resource === 'bien-the' || resource === 'hinh-anh' ? 'Sản phẩm' : 'Danh mục'}</th>
+                {isProduct ? <ProductRows rows={result.data} onOpen={setEditor} busy={busy} onToggle={(row, type) => mutate(
+                    `${type}/${row.id}`, 'patch', { dang_hoat_dong: !row.dang_hoat_dong },
+                    `${row.dang_hoat_dong ? 'Đã ẩn' : 'Đã hiện'} ${type === 'bien-the' ? 'biến thể ' + row.ma_sku : 'sản phẩm ' + row.ten}.`
+                )} /> : <table><thead><tr><th scope="col">{config.title}</th><th scope="col">{resource === 'bien-the' || resource === 'hinh-anh' ? 'Sản phẩm' : 'Danh mục'}</th>
                     {hasPrice && <th scope="col">Giá bán</th>}<th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
                     <tbody>{result.data.map(row => <tr key={row.id}>
                         <td><div className="adm-row-name">
                             {(row.image_url || row.url_hinh_anh) && <img src={row.image_url || row.url_hinh_anh} alt="" loading="lazy" />}
                             <div><strong>{resource === 'hinh-anh' ? row.van_ban_thay_the || `Ảnh #${row.id}` : row[config.name]}</strong>
-                                {row.ma_sku && <small>{row.ma_sku} · Tồn {row.so_luong_ton}</small>}</div>
+                                {row.ma_sku && <small>{row.ma_sku} · Khả dụng {row.available_stock} / {row.so_luong_ton}</small>}</div>
                         </div></td>
                         <td>{parentName(row)}</td>
                         {hasPrice && <td>{formatPrice(row.price ?? row.gia_ban_le)}</td>}
                         <td><span className={`adm-badge ${(row.dang_hoat_dong ?? row.la_anh_chinh) ? 'is-on' : ''}`}>{resource === 'hinh-anh' ? (row.la_anh_chinh ? 'Ảnh chính' : 'Ảnh phụ') : (row.dang_hoat_dong ? 'Hiển thị' : 'Đã ẩn')}</span></td>
                         <td><div className="adm-actions">
-                            <button type="button" className="adm-neutral" onClick={() => { setEditor(row); setFormError(''); }}>Sửa</button>
+                            <EditButton label={`Sửa ${config.singular} #${row.id}`} disabled={busy} onClick={() => { setEditor(row); setFormError(''); }} />
                             {resource === 'hinh-anh'
                                 ? <button type="button" className="adm-warn" disabled={busy} onClick={() => {
                                     if (window.confirm('Xóa bản ghi ảnh này?')) mutate(`${resource}/${row.id}`, 'delete', null, 'Đã xóa ảnh.');
                                 }}>Xóa</button>
-                                : <button type="button" className="adm-warn" disabled={busy} onClick={() => mutate(`${resource}/${row.id}`, 'patch', { dang_hoat_dong: !row.dang_hoat_dong }, row.dang_hoat_dong ? 'Đã ẩn bản ghi.' : 'Đã hiện bản ghi.')}>{row.dang_hoat_dong ? 'Ẩn' : 'Hiện lại'}</button>}
+                                : <VisibilityButton active={row.dang_hoat_dong} name={`${config.singular} #${row.id}`} disabled={busy}
+                                    onClick={() => mutate(`${resource}/${row.id}`, 'patch', { dang_hoat_dong: !row.dang_hoat_dong }, row.dang_hoat_dong ? 'Đã ẩn bản ghi.' : 'Đã hiện bản ghi.')} />}
                         </div></td>
-                    </tr>)}</tbody></table>
+                    </tr>)}</tbody></table>}
                 {result.data.length === 0 && <p className="adm-table-caption">Không tìm thấy bản ghi.</p>}
                 <p className="adm-table-caption">Hiển thị {result.from ?? 0}–{result.to ?? 0} / {result.total} bản ghi</p>
             </div>
@@ -277,8 +237,9 @@ export default function Admin() {
             navigate('/admin/san-pham', { replace: true });
         }} />;
     }
-    if (!configurations[page] && !operations[page]) return <Navigate to="/admin/san-pham" replace />;
+    if (!sections[page]) return <Navigate to="/admin/san-pham" replace />;
 
+    const ManagementPage = page === 'banner' ? AdminBanners : page === 'khuyen-mai' ? AdminVouchers : AdminOperations;
     return <div className="adm-shell">
         <header className="adm-top" ref={topBarRef}><AdminBrand /><div><strong>{admin?.ho_ten ?? 'Admin'}</strong><button type="button" className="adm-neutral" onClick={async () => {
             try {
@@ -290,12 +251,13 @@ export default function Admin() {
             }
         }}>Đăng xuất</button></div></header>
         <nav className="adm-sidebar" aria-label="Quản lý cửa hàng" ref={navBarRef}>
-            {Object.entries({ ...configurations, ...operations }).map(([key, item]) => <Link key={key} to={`/admin/${key}`} aria-current={page === key ? 'page' : undefined}><Icon name={item.icon} />{item.title}</Link>)}
+            {Object.entries(sections).filter(([key]) => !['bien-the', 'hinh-anh'].includes(key)).map(([key, item]) => <Link key={key} to={`/admin/${key}`} aria-current={page === key ? 'page' : undefined}><Icon name={item.icon} />{item.title}</Link>)}
         </nav>
         <main className="adm-main">
             {error && <p className="adm-error" role="alert">{error}</p>}
-            {!admin ? <p role="status">Đang kiểm tra phiên đăng nhập…</p> : operations[page]
-                ? <AdminOperations key={page} resource={page} request={(path, options) => adminRequest(token, path, options)} expire={expire} />
+            {!admin ? <p role="status">Đang kiểm tra phiên đăng nhập…</p>
+                : !configurations[page]
+                ? <ManagementPage key={page} resource={page} request={(path, options) => adminRequest(token, path, options)} expire={expire} />
                 : <AdminCatalog key={page} token={token} resource={page} expire={expire} />}
         </main>
     </div>;

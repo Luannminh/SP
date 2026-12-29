@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\StockAvailability;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -20,12 +21,15 @@ class CatalogController extends Controller
             $parent => ['sometimes', 'required', 'integer', 'min:1'],
             'q' => ['nullable', 'string', 'max:255'],
             'active' => ['sometimes', 'in:0,1'],
+            'include_variants' => ['sometimes', 'boolean'],
             'page' => ['sometimes', 'required', 'integer', 'between:1,2147483647'],
             'per_page' => ['sometimes', 'required', 'integer', 'between:1,100'],
         ]);
 
         $table = $resource->table();
-        $query = DB::table($table)->select($table.'.*');
+        $query = $resource === CatalogResource::Variant
+            ? DB::query()->fromSub(StockAvailability::variants(), $table)
+            : DB::table($table)->select($table.'.*');
         $searchColumns = match ($resource) {
             CatalogResource::Category => ['ten', 'duong_dan'],
             CatalogResource::Product => ['ten', 'duong_dan', 'thuong_hieu'],
@@ -44,9 +48,13 @@ class CatalogController extends Controller
             $query->where($table.'.dang_hoat_dong', $filters['active'] === '1' || $filters['active'] === 1);
         }
         if (filled($filters['q'] ?? null)) {
-            $query->where(function (Builder $query) use ($table, $searchColumns, $filters) {
+            $query->where(function (Builder $query) use ($table, $searchColumns, $filters, $resource) {
                 foreach ($searchColumns as $column) {
                     $query->orWhereLike($table.'.'.$column, '%'.$filters['q'].'%');
+                }
+                if ($resource === CatalogResource::Product) {
+                    $query->orWhereExists(DB::table('bien_the_san_pham')
+                        ->whereColumn('id_san_pham', 'san_pham.id')->whereLike('ma_sku', '%'.$filters['q'].'%'));
                 }
             });
         }
@@ -55,14 +63,50 @@ class CatalogController extends Controller
             ->when(isset($filters[$parent]), fn (Builder $query) => $query->where($parent, $filters[$parent]))
             ->orderBy($table.'.id')
             ->paginate($filters['per_page'] ?? 25)
-            ->appends($request->only([$parent, 'per_page', 'q', 'active']));
+            ->appends($request->only([$parent, 'per_page', 'q', 'active', 'include_variants']));
+
+        if ($resource === CatalogResource::Product && $request->boolean('include_variants')) {
+            $ids = $records->getCollection()->pluck('id');
+            $variants = StockAvailability::variants()->whereIn('v.id_san_pham', $ids)
+                ->orderBy('v.id')->get()->groupBy('id_san_pham');
+            foreach ($records as $record) {
+                $record->variants = $variants->get($record->id, []);
+            }
+
+            return response()->json($records->toArray() + ['summary' => $this->productSummary()]);
+        }
 
         return response()->json($records);
     }
 
+    private function productSummary(): array
+    {
+        $products = DB::table('san_pham')->selectRaw('COUNT(*) as total, COUNT(CASE WHEN dang_hoat_dong THEN 1 END) as visible')->first();
+        $stock = StockAvailability::variants(['v.nguong_ton_thap'])
+            ->join('san_pham as p', 'p.id', '=', 'v.id_san_pham')
+            ->where('p.dang_hoat_dong', true)->where('v.dang_hoat_dong', true);
+        $low = DB::query()->fromSub($stock, 'stock')->where('available_stock', '>', 0)
+            ->whereColumn('available_stock', '<=', 'nguong_ton_thap')->count();
+        $expiring = StockAvailability::usableLots()
+            ->where('han_su_dung', '<', today('Asia/Ho_Chi_Minh')->addDays(30)->toDateString())->count();
+
+        return ['total' => $products->total, 'visible' => $products->visible, 'low' => $low, 'expiring' => $expiring];
+    }
+
     public function show(CatalogResource $resource, string $id): JsonResponse
     {
-        return response()->json($this->find($this->record($resource, $id)));
+        $record = $this->find($this->record($resource, $id));
+        if ($resource === CatalogResource::Product) {
+            $record->variants = StockAvailability::variants()->where('v.id_san_pham', $id)->orderBy('v.id')->get();
+            $record->images = DB::table('hinh_anh_san_pham')->where('id_san_pham', $id)
+                ->orderBy('thu_tu')->orderBy('id')->get();
+            $record->lots = DB::table('lo_hang')->whereIn('id_bien_the', $record->variants->pluck('id'))
+                ->where('so_luong_con_lai', '>', 0)->orderBy('han_su_dung')->orderBy('id')
+                ->get(['id', 'id_bien_the', 'ma_lo', 'so_luong_con_lai', 'han_su_dung']);
+            $record->today = StockAvailability::today();
+        }
+
+        return response()->json($record);
     }
 
     public function store(Request $request, CatalogResource $resource): JsonResponse
@@ -71,6 +115,9 @@ class CatalogController extends Controller
 
         try {
             $record = DB::transaction(function () use ($resource, $data) {
+                if ($resource === CatalogResource::Variant && isset($data['id_anh_chinh'])) {
+                    $this->validateVariantImage($data['id_san_pham'], $data['id_anh_chinh']);
+                }
                 if ($resource === CatalogResource::Image && ($data['la_anh_chinh'] ?? false)) {
                     $this->clearPrimaryImage((int) $data['id_san_pham']);
                 }
@@ -98,6 +145,9 @@ class CatalogController extends Controller
 
         try {
             $record = DB::transaction(function () use ($resource, $query, $existing, $data) {
+                if ($resource === CatalogResource::Variant && isset($data['id_anh_chinh'])) {
+                    $this->validateVariantImage($existing->id_san_pham, $data['id_anh_chinh']);
+                }
                 if ($resource === CatalogResource::Category && isset($data['id_danh_muc_cha'])) {
                     $this->validateCategoryParent((int) $existing->id, (int) $data['id_danh_muc_cha']);
                 }
@@ -168,6 +218,15 @@ class CatalogController extends Controller
             throw ValidationException::withMessages([
                 'id_danh_muc_cha' => 'Danh mục cha không thể là chính nó hoặc danh mục con của nó.',
             ]);
+        }
+    }
+
+    private function validateVariantImage(int $productId, int $imageId): void
+    {
+        $image = DB::table('hinh_anh_san_pham')->where('id_san_pham', $productId)
+            ->where('id', $imageId)->sharedLock()->first(['id']);
+        if (! $image) {
+            throw ValidationException::withMessages(['id_anh_chinh' => 'Hãy chọn ảnh thuộc sản phẩm này.']);
         }
     }
 

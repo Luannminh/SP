@@ -4,7 +4,9 @@ import Icon from '../components/Icon';
 import { requestMessage, shop } from '../services/shop';
 import { formatPrice } from '../storefront/catalog';
 import { formatDate, methodLabels, orderError, paymentLabels, statusLabels } from '../storefront/orders';
-import { ErrorMessage, Field, ShopHeading } from './ShoppingPages';
+import { ErrorMessage, ShopHeading } from './ShoppingPages';
+import AddressFields, { addressLabel, Field, newAddress } from '../components/storefront/AddressFields';
+import CustomerVouchers from './CustomerVouchers';
 
 export function CustomerLogin({ refreshCart }) {
     const navigate = useNavigate();
@@ -28,7 +30,7 @@ export function CustomerLogin({ refreshCart }) {
             } else {
                 await shop('dang-nhap', { method: 'post', data: { phone, name, otp } });
                 await refreshCart().catch(() => {});
-                navigate(next?.startsWith('/dat-hang?') ? next : '/tai-khoan', { replace: true });
+                navigate(next?.startsWith('/dat-hang?') || next?.startsWith('/tai-khoan?') ? next : '/tai-khoan', { replace: true });
             }
         } catch (error) {
             if (error.response?.data?.errors?.name) setNeedsName(true);
@@ -58,9 +60,9 @@ export function CustomerLogin({ refreshCart }) {
     </main>;
 }
 
-const emptyAddress = { ten_nguoi_nhan: '', so_dien_thoai: '', dia_chi: '', la_mac_dinh: false };
 const accountSections = {
-    'tong-quan': 'Tổng quan', 'don-hang': 'Đơn hàng của tôi', 'dia-chi': 'Sổ địa chỉ', 'diem-thuong': 'Lịch sử điểm thưởng',
+    'tong-quan': 'Tổng quan', 'don-hang': 'Đơn hàng của tôi', voucher: 'Voucher của tôi',
+    'dia-chi': 'Sổ địa chỉ', 'diem-thuong': 'Lịch sử điểm thưởng',
 };
 const orderTabs = { '': 'Tất cả', processing: 'Đang xử lý', shipping: 'Đang giao', delivered: 'Hoàn tất', cancelled: 'Đã hủy' };
 
@@ -88,6 +90,11 @@ export function CustomerAccount({ refreshCart }) {
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
 
+    function login() {
+        const next = section === 'tong-quan' ? '' : '?' + new URLSearchParams({ next: '/tai-khoan?muc=' + section });
+        navigate('/dang-nhap' + next, { replace: true });
+    }
+
     useEffect(() => {
         const controller = new AbortController();
         shop('tai-khoan', { signal: controller.signal })
@@ -97,7 +104,7 @@ export function CustomerAccount({ refreshCart }) {
             })
             .catch(error => {
                 if (controller.signal.aborted) return;
-                if (error.response?.status === 401) navigate('/dang-nhap', { replace: true });
+                if (error.response?.status === 401) login();
                 else setError(requestMessage(error));
             });
         return () => controller.abort();
@@ -130,7 +137,8 @@ export function CustomerAccount({ refreshCart }) {
             setMessage(success);
             if (path.startsWith('dia-chi')) setAddress(null);
         } catch (error) {
-            setError(requestMessage(error));
+            if (error.response?.status === 401) login();
+            else setError(requestMessage(error));
         } finally {
             setBusy(false);
         }
@@ -178,29 +186,45 @@ export function CustomerAccount({ refreshCart }) {
                         <button type="submit" className="dt-button" disabled={busy}>Lưu thông tin</button>
                     </form>
                     </>}
+                    {section === 'voucher' && <CustomerVouchers onExpired={login} />}
                     {section === 'dia-chi' && <section className="dt-shop-card dt-shop-form">
-                        <h2>Địa chỉ giao hàng</h2>
-                        {data.addresses.map(item => <div className="dt-address-row" key={item.id}>
-                            <strong>{item.ten_nguoi_nhan}</strong>{item.la_mac_dinh && <small> · Mặc định</small>}
-                            <p>{item.dia_chi} · {item.so_dien_thoai}</p>
-                            <button className="dt-text-button" type="button" onClick={() => setAddress(item)}>Sửa</button>
+                        {!address && <div className="dt-account-heading">
+                            <h2>Địa chỉ giao hàng ({data.addresses.length})</h2>
+                            <button type="button" className="dt-outline-button" disabled={busy} onClick={() => {
+                                setError(''); setMessage('');
+                                setAddress({ ...newAddress(data.customer), la_mac_dinh: !data.addresses.length });
+                            }}><Icon name="plus" /> Thêm địa chỉ</button>
+                        </div>}
+                        {!address && data.addresses.map(item => <div className="dt-address-row" key={item.id}>
+                            <strong>{item.ten_nguoi_nhan}</strong> · {item.so_dien_thoai}
+                            {item.la_mac_dinh ? <small className="dt-address-default">Mặc định</small> : null}
+                            <p>{addressLabel(item)}</p>
+                            <button className="dt-text-button" type="button" disabled={busy} onClick={() => {
+                                setError(''); setMessage(''); setAddress(item);
+                            }}><Icon name="pencil" /> Sửa</button>
+                            {!item.la_mac_dinh && <button className="dt-text-button" type="button" disabled={busy} onClick={() => {
+                                const { id, ...payload } = item;
+                                if (data.ghn ? !item.ghn_ward_id || !item.ghn_province_id : !item.tinh_thanh || !item.phuong_xa) {
+                                    setError(''); setMessage('Hãy bổ sung khu vực và lưu địa chỉ để đặt làm mặc định.');
+                                    setAddress({ ...item, la_mac_dinh: true });
+                                } else act(`dia-chi/${id}`, 'patch', { ...payload, la_mac_dinh: true }, 'Đã đặt địa chỉ mặc định.');
+                            }}>Đặt làm mặc định</button>}
+                            <button className="dt-text-button" disabled={busy} type="button" onClick={() => {
+                                if (window.confirm(`Xóa địa chỉ giao hàng “${addressLabel(item)}”?`)) act(`dia-chi/${item.id}`, 'delete', null, 'Đã xóa địa chỉ.');
+                            }}>Xóa</button>
                         </div>)}
-                        {data.addresses.length === 0 && <p>Chưa có địa chỉ.</p>}
-                        {address ? <form onSubmit={event => {
+                        {!address && !data.addresses.length && <p className="dt-account-empty">Chưa có địa chỉ giao hàng.</p>}
+                        {address && <form onSubmit={event => {
                             event.preventDefault();
                             const { id, ...payload } = address;
                             act(id ? `dia-chi/${id}` : 'dia-chi', id ? 'patch' : 'post', payload, 'Đã lưu địa chỉ.');
                         }}>
-                            <Field label="Tên người nhận" required value={address.ten_nguoi_nhan} onChange={event => setAddress({ ...address, ten_nguoi_nhan: event.target.value })} />
-                            <Field label="Số điện thoại" type="tel" required pattern="0[0-9]{9}" value={address.so_dien_thoai} onChange={event => setAddress({ ...address, so_dien_thoai: event.target.value })} />
-                            <Field label="Địa chỉ" required value={address.dia_chi} onChange={event => setAddress({ ...address, dia_chi: event.target.value })} />
-                            <label className="dt-shop-option"><input type="checkbox" checked={address.la_mac_dinh} onChange={event => setAddress({ ...address, la_mac_dinh: event.target.checked })} /> Đặt làm địa chỉ mặc định</label>
-                            <button className="dt-button" disabled={busy}>Lưu địa chỉ</button>
-                            <button className="dt-outline-button" type="button" onClick={() => setAddress(null)}>Hủy</button>
-                            {address.id && <button className="dt-text-button" disabled={busy} type="button" onClick={() => {
-                                if (window.confirm('Xóa địa chỉ giao hàng này?')) act(`dia-chi/${address.id}`, 'delete', null, 'Đã xóa địa chỉ.');
-                            }}>Xóa địa chỉ</button>}
-                        </form> : <button type="button" className="dt-outline-button" onClick={() => setAddress({ ...emptyAddress, ten_nguoi_nhan: data.customer.ho_ten, so_dien_thoai: data.customer.so_dien_thoai ?? '' })}>Thêm địa chỉ</button>}
+                            <h2>{address.id ? 'Sửa địa chỉ' : 'Thêm địa chỉ'}</h2>
+                            <AddressFields value={address} onChange={setAddress} ghn={data.ghn} disabled={busy} />
+                            <label className="dt-shop-option"><input type="checkbox" disabled={busy} checked={Boolean(address.la_mac_dinh)} onChange={event => setAddress({ ...address, la_mac_dinh: event.target.checked })} /> Đặt làm địa chỉ mặc định</label>
+                            <button className="dt-button" disabled={busy || (data.ghn && !address.ghn_ward_id)}>{busy ? 'Đang lưu…' : 'Lưu địa chỉ'}</button>
+                            <button className="dt-outline-button" disabled={busy} type="button" onClick={() => { setAddress(null); setError(''); setMessage(''); }}>Hủy</button>
+                        </form>}
                     </section>}
                     {section === 'don-hang' && <section className="dt-shop-card dt-shop-form">
                         <form className="dt-account-search" role="search" key={query} onSubmit={event => {

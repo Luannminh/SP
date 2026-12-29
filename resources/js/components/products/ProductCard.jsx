@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Icon from '../Icon';
 import { requestMessage } from '../../services/shop';
 import { getProduct } from '../../services/products';
-import { formatPrice, productUrl } from '../../storefront/catalog';
+import { formatPrice, productUrl, variantImage } from '../../storefront/catalog';
 
 export function ProductCardPlaceholder() {
     return (
@@ -30,18 +30,24 @@ export default function ProductCard({ product, showActions = false, showBestsell
     const [selectedVariant, setSelectedVariant] = useState(null);
     const visibleImages = (detail?.images ?? []).slice(thumbnailStart, thumbnailStart + 4);
 
+    function selectVariant(variant, images) {
+        const photo = variantImage(images, variant);
+        setSelectedVariant(variant ?? null);
+        setQuantity(variant?.stock > 0 ? 1 : 0);
+        setActiveImage(photo?.url ?? image);
+        setThumbnailStart(Math.max(0, images.indexOf(photo) - 3));
+    }
+
     async function openDetails() {
-        setQuantity(1);
-        setThumbnailStart(0);
-        setActiveImage(detail?.images?.[0]?.url ?? image);
+        if (detail) selectVariant(selectedVariant, detail.images ?? []);
         detailDialog.current?.showModal();
         if (!detail) {
             setDetailLoading(true);
             try {
                 const result = await getProduct(product.id);
                 setDetail(result);
-                setSelectedVariant(result.variants?.[0] ?? null);
-                setActiveImage(result.images?.[0]?.url ?? image);
+                const initial = result.variants?.find(item => item.stock > 0) ?? result.variants?.[0];
+                selectVariant(initial, result.images ?? []);
             } catch { setDetail(null); } finally { setDetailLoading(false); }
         }
     }
@@ -93,7 +99,7 @@ export default function ProductCard({ product, showActions = false, showBestsell
                         <h2 id={`product-title-${product.id}`}>{product.name}</h2>
                         <strong>{formatPrice(selectedVariant?.price ?? product.price)}</strong>
                         {detailLoading && <p role="status">Đang tải thông tin…</p>}
-                        {detail?.variants?.length > 0 && <fieldset className="dt-product-detail-dialog__variants"><legend>{detail.variants.some(variant => /ml/i.test(variant.name)) ? 'Dung tích:' : 'Quy cách:'}</legend><div>{detail.variants.map(variant => <label key={variant.id}><input type="radio" name={`variant-${product.id}`} checked={selectedVariant?.id === variant.id} onChange={() => { setSelectedVariant(variant); setQuantity(variant.stock > 0 ? 1 : 0); }} /><span className="dt-product-detail-dialog__option"><i aria-hidden="true" />{variant.name}</span></label>)}</div></fieldset>}
+                        {detail?.variants?.length > 0 && <fieldset className="dt-product-detail-dialog__variants"><legend>{detail.variants.some(variant => /ml/i.test(variant.name)) ? 'Dung tích:' : 'Quy cách:'}</legend><div>{detail.variants.map(variant => <label key={variant.id}><input type="radio" name={`variant-${product.id}`} checked={selectedVariant?.id === variant.id} onChange={() => selectVariant(variant, detail.images ?? [])} /><span className="dt-product-detail-dialog__option"><i aria-hidden="true" />{variant.name}</span></label>)}</div></fieldset>}
                         {selectedVariant && <p className="dt-product-detail-dialog__stock">Số lượng tồn kho: <strong>{Number(selectedVariant.stock).toLocaleString('vi-VN')}</strong></p>}
                         {!detailLoading && !detail?.variants?.length && <p className="dt-product-detail-dialog__label">Quy cách: {product.category?.name || 'Sản phẩm'}</p>}
                         {orderError && <p role="alert">{orderError}</p>}

@@ -1,20 +1,3 @@
-export const promotions = [
-    {
-        title: 'Chè tổ yến rong nho Premium',
-        image: '/image/background/banner_01.png',
-        imageAlt: 'Chè tổ yến rong nho Premium DTNEST, cho sức khỏe vững vàng',
-        artwork: true,
-        category: '',
-    },
-    {
-        title: 'Quà tặng cao cấp',
-        description: 'Khám phá các hộp quà yến DTNEST.',
-        image: '/image/storefront/hop-qua-che-yen.jpg',
-        imageAlt: 'Hộp quà chè yến DTNEST',
-        category: 'che-yen',
-    },
-];
-
 export function normalize(text = '') {
     return text.toLowerCase()
         .normalize('NFD')
@@ -25,8 +8,30 @@ export function normalize(text = '') {
         .replace(/\s+/g, ' ');
 }
 
+export function searchProducts(products, query) {
+    const phrase = normalize(query);
+    if (!phrase) return products;
+
+    const terms = phrase.split(' ');
+    const starts = [];
+    const matches = [];
+    for (const product of products) {
+        const name = normalize(product.name);
+        // A single letter should match “rong nho” but not “trẻ em”.
+        const words = ' ' + name;
+        if (!terms.every(term => term.length === 1 ? words.includes(' ' + term) : name.includes(term))) continue;
+        if (name.startsWith(phrase)) starts.push(product);
+        else matches.push(product);
+    }
+    return [...starts, ...matches];
+}
+
 export function productUrl(slug) {
     return '/san-pham/' + encodeURIComponent(slug);
+}
+
+export function variantImage(images, variant) {
+    return images.find(image => image.id === variant?.image_id) ?? images[0];
 }
 
 export function productCategories(products) {

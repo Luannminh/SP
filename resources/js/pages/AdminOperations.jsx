@@ -50,10 +50,10 @@ function payload(event) {
     return Object.fromEntries([...new FormData(event.currentTarget)].map(([key, value]) => [key, value === '' ? null : value]));
 }
 
-function StockForm({ lot, variants, onSave, busy }) {
+export function StockForm({ lot, variants, onSave, busy, variantId = '' }) {
     return <form onSubmit={event => onSave(payload(event))}>
         <div className="adm-field-grid">
-            {!lot && <label className="adm-wide">Biến thể<select name="id_bien_the" required defaultValue="">
+            {!lot && <label className="adm-wide">Biến thể<select name="id_bien_the" required defaultValue={variantId}>
                 <option value="">Chọn biến thể</option>
                 {variants.map(item => <option key={item.id} value={item.id}>{item.ma_sku} · {item.ten_bien_the}</option>)}
             </select></label>}
