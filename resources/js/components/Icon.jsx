@@ -8,8 +8,10 @@ import cartCheckFill from 'bootstrap-icons/icons/cart-check-fill.svg?inline';
 import cartPlus from 'bootstrap-icons/icons/cart-plus.svg?inline';
 import chat from 'bootstrap-icons/icons/chat-dots.svg?inline';
 import check from 'bootstrap-icons/icons/check-lg.svg?inline';
+import chevronDown from 'bootstrap-icons/icons/chevron-down.svg?inline';
 import chevronLeft from 'bootstrap-icons/icons/chevron-left.svg?inline';
 import chevronRight from 'bootstrap-icons/icons/chevron-right.svg?inline';
+import chevronUp from 'bootstrap-icons/icons/chevron-up.svg?inline';
 import clipboardCheck from 'bootstrap-icons/icons/clipboard-check.svg?inline';
 import clockHistory from 'bootstrap-icons/icons/clock-history.svg?inline';
 import dash from 'bootstrap-icons/icons/dash.svg?inline';
@@ -33,7 +35,7 @@ import x from 'bootstrap-icons/icons/x-lg.svg?inline';
 
 const icons = {
     arrowCounterclockwise, arrowLeft, arrowRight, boxes, boxSeam, cart, cartCheckFill, cartPlus, check,
-    chat, chevronLeft, chevronRight, clipboardCheck, clockHistory, dash, envelope, eye, eyeSlash, grid, image,
+    chat, chevronDown, chevronLeft, chevronRight, chevronUp, clipboardCheck, clockHistory, dash, envelope, eye, eyeSlash, grid, image,
     layers, pencil, person, plus, receipt, search, shieldCheck, telephone, ticket, trash, truck, x,
 };
 
