@@ -46,6 +46,9 @@ function resolveCategory(categories, hints, fallback) {
 export default function HomePage({ banners, products, categories, status, onShop, onProductAction }) {
     const featured = featuredProducts(products);
     const contentRef = useRef(null);
+    // Mobile family solutions behave as an accordion: only the tapped
+    // group's title stays open (all groups start collapsed).
+    const [openFamilyIndex, setOpenFamilyIndex] = useState(null);
 
     useEffect(() => {
         const elements = contentRef.current?.querySelectorAll('[data-reveal]');
@@ -90,19 +93,40 @@ export default function HomePage({ banners, products, categories, status, onShop
                         <p>Chọn giải pháp phù hợp với người thân và nhịp sống của gia đình bạn.</p>
                     </header>
                     <div className="dt-family-grid">
-                        {familySolutions.map((item, index) => (
-                            <button className="dt-family-card" key={item.title} type="button"
-                                onClick={() => onShop(resolveCategory(categories, item.category, item.category[0]))}>
-                                <span className="dt-family-card__image">
-                                    <img src={item.image} alt="" loading="lazy" />
-                                    <span className="dt-family-card__icon"><Icon name={item.icon} /></span>
-                                </span>
-                                <span className="dt-family-card__number">0{index + 1}</span>
-                                <strong>{item.title}</strong>
-                                <span className="dt-family-card__copy">{item.copy}</span>
-                                <span className="dt-family-card__link">Khám phá <Icon name="arrowRight" /></span>
-                            </button>
-                        ))}
+                        {familySolutions.map((item, index) => {
+                            const isOpen = openFamilyIndex === index;
+                            const toggleId = `dt-family-toggle-${index}`;
+                            const panelId = `dt-family-panel-${index}`;
+                            return (
+                                <article className="dt-family-card" key={item.title} data-open={isOpen}>
+                                    <button
+                                        id={toggleId}
+                                        className="dt-family-card__toggle"
+                                        type="button"
+                                        aria-expanded={isOpen}
+                                        aria-controls={panelId}
+                                        onClick={() => setOpenFamilyIndex(current => current === index ? null : index)}
+                                    >
+                                        <span className="dt-family-card__number">0{index + 1}</span>
+                                        <strong className="dt-family-card__toggle-title">{item.title}</strong>
+                                        <Icon name={isOpen ? 'chevronUp' : 'chevronDown'} />
+                                    </button>
+                                    <div className="dt-family-card__panel" id={panelId} aria-labelledby={toggleId}>
+                                        <button className="dt-family-card__open" type="button" aria-label={`Khám phá ${item.title}`}
+                                            onClick={() => onShop(resolveCategory(categories, item.category, item.category[0]))}>
+                                            <span className="dt-family-card__image">
+                                                <img src={item.image} alt="" loading="lazy" />
+                                                <span className="dt-family-card__icon"><Icon name={item.icon} /></span>
+                                            </span>
+                                            <span className="dt-family-card__number">0{index + 1}</span>
+                                            <strong>{item.title}</strong>
+                                            <span className="dt-family-card__copy">{item.copy}</span>
+                                            <span className="dt-family-card__link">Khám phá <Icon name="arrowRight" /></span>
+                                        </button>
+                                    </div>
+                                </article>
+                            );
+                        })}
                     </div>
                 </section>
 
